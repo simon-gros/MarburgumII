@@ -588,10 +588,10 @@ pub fn fetch(args: &[&str]) -> u8 {
     let output = match output {
         Some(dir) if dir.is_absolute() => dir,
         Some(dir) => root.join(dir),
-        None => match std::env::var_os("HOME") {
-            Some(home) => PathBuf::from(home).join("marburgum-data/art-reference/licensed"),
+        None => match repo::home_dir() {
+            Some(home) => home.join("marburgum-data/art-reference/licensed"),
             None => {
-                eprintln!("HOME is not set; pass --output <dir>");
+                eprintln!("neither HOME nor USERPROFILE is set; pass --output <dir>");
                 return 2;
             }
         },

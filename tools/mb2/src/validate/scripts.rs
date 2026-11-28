@@ -71,18 +71,6 @@ fn check_windows_twins(root: &Path, names: &[String], problems: &mut Problems) -
     staged
 }
 
-#[cfg(test)]
-mod tests {
-    use super::windows_twin;
-
-    #[test]
-    fn twins_are_named_after_the_shell_script() {
-        assert_eq!(windows_twin("net-smoke-linux.sh"), "net-smoke-windows.ps1");
-        assert_eq!(windows_twin("build-stamp.sh"), "build-stamp.ps1");
-        assert_eq!(windows_twin("create-maps.sh"), "create-maps.ps1");
-    }
-}
-
 #[cfg(unix)]
 fn executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
@@ -95,4 +83,16 @@ fn executable(path: &Path) -> bool {
 #[cfg(not(unix))]
 fn executable(_path: &Path) -> bool {
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::windows_twin;
+
+    #[test]
+    fn twins_are_named_after_the_shell_script() {
+        assert_eq!(windows_twin("net-smoke-linux.sh"), "net-smoke-windows.ps1");
+        assert_eq!(windows_twin("build-stamp.sh"), "build-stamp.ps1");
+        assert_eq!(windows_twin("create-maps.sh"), "create-maps.ps1");
+    }
 }

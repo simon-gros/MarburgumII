@@ -55,6 +55,14 @@ pub fn run(engine_root: Option<&Path>) -> u8 {
         );
     } else if cfg!(target_os = "linux") && !supports_linux(dlss_plugin) {
         findings.push("installed DLSS plugin's DLSS module is not built for Linux: the game reports dlss:unsupported here".to_string());
+    } else if cfg!(windows) && !supports_platform(dlss_plugin, "Win64") {
+        findings.push("installed DLSS plugin's DLSS module is not built for Win64: the game reports dlss:unsupported here".to_string());
+    }
+    if cfg!(windows) && !gpus.is_empty() && ngx.is_null() {
+        findings.push(
+            "no _nvngx.dll in the NVIDIA driver store: DLSS cannot load until the driver is reinstalled"
+                .to_string(),
+        );
     }
     if cfg!(target_os = "linux") && !layers.is_empty() {
         findings.push(
@@ -169,11 +177,15 @@ pub fn main_module_platforms(descriptor: &Value, plugin: &str) -> Vec<String> {
 }
 
 fn supports_linux(record: &Value) -> bool {
+    supports_platform(record, "Linux")
+}
+
+fn supports_platform(record: &Value, wanted: &str) -> bool {
     record["main_module_platforms"]
         .as_array()
         .into_iter()
         .flatten()
-        .any(|platform| matches!(platform.as_str(), Some("Linux" | "any")))
+        .any(|platform| platform.as_str().is_some_and(|name| name == wanted || name == "any"))
 }
 
 fn nvidia_gpus() -> Vec<Value> {
@@ -193,8 +205,20 @@ fn nvidia_gpus() -> Vec<Value> {
         .collect()
 }
 
-/// The driver's NGX loader, which DLSS needs at run time on Linux.
+/// The driver's NGX loader, which DLSS needs at run time: libnvidia-ngx.so.1 on Linux, _nvngx.dll in the
+/// driver store on Windows.
 fn ngx_runtime() -> Value {
+    if cfg!(windows) {
+        let root = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+        let store = root.join(r"System32\DriverStore\FileRepository");
+        return std::fs::read_dir(&store)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path().join("_nvngx.dll"))
+            .find(|path| path.is_file())
+            .map_or(Value::Null, |path| Value::String(path.display().to_string()));
+    }
     if !cfg!(target_os = "linux") {
         return Value::Null;
     }
@@ -216,8 +240,10 @@ fn layer_dirs() -> Vec<PathBuf> {
     .iter()
     .map(PathBuf::from)
     .collect();
-    if let Some(home) = std::env::var_os("HOME") {
-        dirs.push(PathBuf::from(home).join(".local/share/vulkan/implicit_layer.d"));
+    if cfg!(target_os = "linux") {
+        if let Some(home) = repo::home_dir() {
+            dirs.push(home.join(".local/share/vulkan/implicit_layer.d"));
+        }
     }
     dirs
 }

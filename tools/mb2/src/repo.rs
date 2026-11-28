@@ -20,6 +20,15 @@ pub fn root() -> PathBuf {
     PathBuf::from(".")
 }
 
+/// The user's home directory: `HOME`, otherwise `USERPROFILE` (Windows sets only the latter).
+pub fn home_dir() -> Option<PathBuf> {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .find(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
 /// Accumulates check failures so one run reports all of them.
 #[derive(Default)]
 pub struct Problems(pub Vec<String>);
