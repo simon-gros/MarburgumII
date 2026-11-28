@@ -29,6 +29,8 @@ bool FMarburgumGroundFileTest::RunTest(const FString& Parameters)
     const FString For = GroundFile::Fingerprint(Placements);
     TestEqual(TEXT("the fingerprint is SHA-1 in hex"), For.Len(), 40);
     TestNotEqual(TEXT("and changes with the placement file"), GroundFile::Fingerprint(Placements + TEXT(" ")), For);
+    // A Windows checkout may carry the placement file with CRLF line endings (ADR-094); its ground file still matches.
+    TestEqual(TEXT("line endings do not change it"), GroundFile::Fingerprint(TEXT("{\r\n\"a\":1\r\n}\r\n")), GroundFile::Fingerprint(TEXT("{\n\"a\":1\n}\n")));
 
     TArray<TOptional<double>> Ground;
     FString Error;

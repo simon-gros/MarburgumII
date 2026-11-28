@@ -22,7 +22,10 @@ namespace MarburgumII::GroundFile
 
     FString Fingerprint(const FString& PlacementJson)
     {
-        const FTCHARToUTF8 Utf8(*PlacementJson);
+        // Line endings are not content: a Windows checkout can carry the placement file with CRLF, and its ground file
+        // must still match. Hashing the LF form keeps every existing (LF-made) fingerprint valid.
+        const FString Normalized = PlacementJson.Replace(TEXT("\r\n"), TEXT("\n"));
+        const FTCHARToUTF8 Utf8(*Normalized);
         FSHAHash Hash;
         FSHA1::HashBuffer(Utf8.Get(), Utf8.Length(), Hash.Hash);
         return Hash.ToString().ToLower();

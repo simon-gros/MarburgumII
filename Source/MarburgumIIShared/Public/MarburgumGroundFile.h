@@ -14,7 +14,7 @@ namespace MarburgumII::GroundFile
     /** The ground file beside a placement file, both relative to the Content directory: a/b.json is a/b_ground.json. */
     MARBURGUMIISHARED_API FString PathFor(const FString& PlacementFile);
 
-    /** A placement file's fingerprint (SHA-1 of its text as UTF-8), as its ground file records it. */
+    /** A placement file's fingerprint (SHA-1 of its text as UTF-8, CRLF read as LF), as its ground file records it. */
     MARBURGUMIISHARED_API FString Fingerprint(const FString& PlacementJson);
 
     /** The ground file: for each item in the placement file's order, the height of its foot in Unreal centimetres, unset where none. */
