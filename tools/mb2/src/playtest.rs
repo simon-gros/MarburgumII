@@ -613,8 +613,9 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn expand_home(path: &str) -> PathBuf {
-    match (path.strip_prefix("~/"), std::env::var_os("HOME")) {
-        (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
+    let rest = path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\"));
+    match (rest, repo::home_dir()) {
+        (Some(rest), Some(home)) => home.join(rest),
         _ => PathBuf::from(path),
     }
 }
@@ -997,11 +998,12 @@ mod sys {
     use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, HANDLE};
     use windows_sys::Win32::System::Console::{GenerateConsoleCtrlEvent, SetConsoleCtrlHandler, CTRL_BREAK_EVENT, CTRL_C_EVENT};
     use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation, JobObjectExtendedLimitInformation,
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
+        JobObjectExtendedLimitInformation,
         QueryInformationJobObject, SetInformationJobObject, TerminateJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
-    use windows_sys::Win32::System::Threading::CREATE_NEW_PROCESS_GROUP;
+    use windows_sys::Win32::System::Threading::{OpenEventW, SetEvent, CREATE_NEW_PROCESS_GROUP, EVENT_MODIFY_STATE};
 
     /// The job object holding each launched role, by the launcher's pid. A UE Windows launcher stub starts the real
     /// binary and waits for it; the binary inherits the job, so ending the job ends both.
@@ -1051,10 +1053,56 @@ mod sys {
         }
     }
 
-    /// CTRL_BREAK to the role's process group; UE's console handler turns it into a clean exit request.
+    /// Asks the role to exit cleanly. A dedicated server opens `Local\MarburgumIIServerStop-<pid>` (ADR-094) because UE's
+    /// console handler hard-terminates an -unattended process on any console event; the role's job is searched for it,
+    /// since the launcher stub's pid is not the server binary's. Without one, CTRL_BREAK to the role's process group.
     pub fn terminate(pid: u32) {
-        // SAFETY: no pointers; fails harmlessly when the group is gone or shares no console with this guard.
-        unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) };
+        let signalled = job(pid).is_some_and(|job| job_pids(job).into_iter().any(set_stop_event));
+        if !signalled {
+            // SAFETY: no pointers; fails harmlessly when the group is gone or shares no console with this guard.
+            unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) };
+        }
+    }
+
+    /// The pids of the processes in a job (at most 64, far more than a role starts).
+    fn job_pids(job: HANDLE) -> Vec<u32> {
+        #[repr(C)]
+        struct IdList {
+            assigned: u32,
+            in_list: u32,
+            ids: [usize; 64],
+        }
+        // SAFETY: a live job handle and a zeroed out-structure laid out as JOBOBJECT_BASIC_PROCESS_ID_LIST with room
+        // for 64 ids; the size passed is the structure's.
+        unsafe {
+            let mut list: IdList = std::mem::zeroed();
+            let ok = QueryInformationJobObject(
+                job,
+                JobObjectBasicProcessIdList,
+                &mut list as *mut _ as *mut _,
+                std::mem::size_of::<IdList>() as u32,
+                std::ptr::null_mut(),
+            ) != 0;
+            if !ok {
+                return Vec::new();
+            }
+            list.ids[..(list.in_list as usize).min(64)].iter().map(|id| *id as u32).collect()
+        }
+    }
+
+    /// Sets `Local\MarburgumIIServerStop-<pid>` if that process opened it.
+    fn set_stop_event(pid: u32) -> bool {
+        let name: Vec<u16> = format!("Local\\MarburgumIIServerStop-{pid}").encode_utf16().chain([0]).collect();
+        // SAFETY: a NUL-terminated wide string; the handle is checked and closed.
+        unsafe {
+            let event = OpenEventW(EVENT_MODIFY_STATE, 0, name.as_ptr());
+            if event.is_null() {
+                return false;
+            }
+            let set = SetEvent(event) != 0;
+            CloseHandle(event);
+            set
+        }
     }
 
     pub fn kill(pid: u32) {

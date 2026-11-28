@@ -1467,3 +1467,18 @@ The evening review of 20 November listed two open P0 security points on ADR-083:
 **Evidence.** For .NET 11 only: on Windows, SDK 11.0.100, `dotnet build tools/MarburgumII.Tools` and `dotnet run --project tools/MarburgumII.Tools -- verify` (results in the commit). For the engine, none yet: this changes the pin, not a build. No 5.8.4 Editor, Client or Server build, UHT run, package or smoke test has been made on Windows.
 
 **Not covered.** Re-verifying the 5.8.3 observations above on 5.8.4; the DLSS/Streamline plugins' 5.8.4 builds and `DLSS5ForUE5` 0.6.1 against 5.8.4; the Windows build and smoke scripts; a packaged run; the owner's playtest.
+
+## ADR-094 - Windows parity rules: a stop event for dedicated servers, line-ending-proof data, hidden smoke consoles and a scripted source engine (accepted 2026-11-28)
+
+**Problem.** The first packaged Win64 runs of the smoke suites (ADR-093) failed for reasons Linux never showed. (1) UE's Windows console handler hard-terminates an `-unattended` process on every console control event (CTRL_C, CTRL_BREAK, close), so a dedicated server stopped by its runner never ran its logout and world-teardown saves: the condition smoke lost the still-connected runner. (2) Git for Windows checks text out with CRLF, and each ground file fingerprints the exact bytes of its placement JSON, so every ground file was rejected and every lamp, plant and street-furniture piece fell back to tracing a ground that a streaming client does not hold (daylight and door smokes; also the look of the packaged game). (3) Started without a console, UE's `-log` allocates a visible console window, which interrupts whoever works at the machine. (4) Building the source engine needed undocumented steps: an MSVC 14.50 pin (14.52 builds an engine that asserts in `MemoryImage.cpp`) and a one-line `nvtess.h` patch.
+
+**Decision.**
+
+- **A dedicated server on Windows opens `Local\MarburgumIIServerStop-<pid>`** (`MarburgumIIServerModule.cpp`, polled on the core ticker every 0.25 s). Setting it calls `RequestEngineExit`, which gives the same clean exit SIGTERM gives on Linux. `Stop-SmokeRole` sets it before terminating the role's job; `mb2 playtest` finds it among the processes in the role's job (the launcher stub's pid is not the server's) before CTRL_BREAK. Linux is unchanged.
+- **Ground-file fingerprints read CRLF as LF.** Hashing the LF form keeps every existing fingerprint valid, and a test pins it. `.gitattributes` also makes JSON, CSV, TXT, Markdown, TOML, YAML, `.uproject`/`.uplugin`, shader and localisation sources LF on every platform; PowerShell stays CRLF.
+- **Every Windows smoke role gets its own hidden console** (`CREATE_NEW_CONSOLE`, `SW_HIDE`). UE's console log then attaches to it invisibly, and the role's output still goes to its log through the redirected standard handles. Rendering clients keep `-RenderOffScreen`.
+- **The source engine is scripted**: `scripts/source-engine-windows.ps1` (clone, GitDependencies, the `nvtess.h` patch, the MSVC 14.50.35717 pin in the engine's `BuildConfiguration.xml`, project files, the Editor/Server/Client builds). `scripts/windows-doctor.ps1` checks a machine read-only. Neither has a shell twin; they are Windows-only by nature.
+
+**Evidence.** See [WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md](WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md): an editor `-server` stopped through the event exits cleanly in 3 s, the GroundFile automation test passes with the CRLF assertion, and the staged suites rerun on the fixed package.
+
+**Not covered.** A Windows service wrapper for production servers (it would use the same event); Linux behaviour (unchanged, not re-run here); console events sent by other tools.

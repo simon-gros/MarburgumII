@@ -3,8 +3,11 @@
 #
 # What the bash runners get from setsid / timeout / kill -- -pgid / pgrep -g, this gets from one Win32 job object per
 # role: every process a role starts stays in its job, the wall-clock limit terminates the job (exit code 124, like
-# timeout), Stop-SmokeRole sends CTRL_BREAK (UE's clean exit request) before terminating the job, and the job is
-# killed when this PowerShell exits for any reason (KILL_ON_JOB_CLOSE), so no server outlives its runner.
+# timeout), Stop-SmokeRole asks a dedicated server to exit cleanly through its stop event (Local\MarburgumIIServerStop-<pid>,
+# the Windows counterpart of SIGTERM; UE hard-terminates on every console control event when -unattended) before
+# terminating the job, and the job is killed when this PowerShell exits for any reason (KILL_ON_JOB_CLOSE), so no server
+# outlives its runner. Every role gets its own hidden console, so nothing it starts (UE's -log console included)
+# opens a window on the desktop.
 #
 # Log patterns are .NET regular expressions matched line by line (grep -a), not grep BRE: escape literal ? + ( ) | { }.
 
@@ -96,19 +99,19 @@ namespace MarburgumII.Smoke
         static extern bool GetExitCodeProcess(IntPtr process, out uint code);
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern bool CloseHandle(IntPtr handle);
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        static extern IntPtr OpenEventW(uint access, bool inherit, string name);
         [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool GenerateConsoleCtrlEvent(uint evt, uint group);
-        [DllImport("kernel32.dll")]
-        static extern IntPtr GetConsoleWindow();
+        static extern bool SetEvent(IntPtr handle);
 
         const uint CREATE_SUSPENDED = 0x4, CREATE_NEW_PROCESS_GROUP = 0x200, CREATE_UNICODE_ENVIRONMENT = 0x400,
-            CREATE_NO_WINDOW = 0x08000000, STARTF_USESTDHANDLES = 0x100, KILL_ON_JOB_CLOSE = 0x2000;
+            CREATE_NEW_CONSOLE = 0x10, STARTF_USESTDHANDLES = 0x100, STARTF_USESHOWWINDOW = 0x1, KILL_ON_JOB_CLOSE = 0x2000,
+            EVENT_MODIFY_STATE = 0x2;
         static readonly IntPtr Invalid = new IntPtr(-1);
 
         IntPtr job, process;
         Timer wall;
         volatile bool timedOut;
-        bool sharesConsole;
 
         public int Pid { get; private set; }
         public string Log { get; private set; }
@@ -155,12 +158,12 @@ namespace MarburgumII.Smoke
             IntPtr input = CreateFileW("NUL", 0x80000000, 0x3, ref sa, 3, 0x80, IntPtr.Zero);
             try
             {
-                var si = new STARTUPINFO { cb = Marshal.SizeOf(typeof(STARTUPINFO)), dwFlags = (int)STARTF_USESTDHANDLES,
+                // Its own console, hidden (SW_HIDE): with none, UE's -log allocates a visible one; sharing the runner's
+                // would print the role's log into the runner's terminal. Output still goes to the log through the std handles.
+                var si = new STARTUPINFO { cb = Marshal.SizeOf(typeof(STARTUPINFO)),
+                    dwFlags = (int)(STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW), wShowWindow = 0,
                     hStdInput = input, hStdOutput = output, hStdError = output };
-                // Sharing this console (when there is one) is what lets CTRL_BREAK reach the role's own process group.
-                uint flags = CREATE_SUSPENDED | CREATE_NEW_PROCESS_GROUP | CREATE_UNICODE_ENVIRONMENT;
-                role.sharesConsole = GetConsoleWindow() != IntPtr.Zero;
-                if (!role.sharesConsole) flags |= CREATE_NO_WINDOW;
+                uint flags = CREATE_SUSPENDED | CREATE_NEW_PROCESS_GROUP | CREATE_UNICODE_ENVIRONMENT | CREATE_NEW_CONSOLE;
                 PROCESS_INFORMATION pi;
                 if (!CreateProcessW(null, cmd, IntPtr.Zero, IntPtr.Zero, true, flags, IntPtr.Zero,
                         string.IsNullOrEmpty(workDir) ? null : workDir, ref si, out pi))
@@ -238,14 +241,28 @@ namespace MarburgumII.Smoke
             return true;
         }
 
-        /// <summary>CTRL_BREAK (UE turns it into a clean exit), then the whole job is terminated after the grace.</summary>
+        /// <summary>A server's stop event (a clean exit), then the whole job is terminated after the grace.</summary>
         public void Stop(int graceMilliseconds)
         {
             if (!Alive) return;
-            // Without a shared console CTRL_BREAK cannot reach the role, so the job is terminated straight away.
-            if (graceMilliseconds > 0 && sharesConsole && GenerateConsoleCtrlEvent(1, (uint)Pid) && Wait(graceMilliseconds)) return;
+            // A dedicated server (MarburgumIIServer module) opens Local\MarburgumIIServerStop-<pid>; setting it requests a
+            // clean exit, which saves what logout and world teardown save. Anything else is terminated with its job.
+            // Once the server itself has exited, what is left in its job (its console host, a shader or crash helper) gets two
+            // seconds and is then terminated with the job, as the bash runners kill the rest of the process group.
+            if (graceMilliseconds > 0 && RequestStop() && process != IntPtr.Zero && WaitForSingleObject(process, (uint)graceMilliseconds) == 0)
+            {
+                if (Wait(2000)) return;
+            }
             TerminateJobObject(job, 1);
             Wait(10000);
+        }
+
+        /// <summary>Sets the role's server stop event; false when the role opened none (not a server, or still starting).</summary>
+        public bool RequestStop()
+        {
+            IntPtr stop = OpenEventW(EVENT_MODIFY_STATE, false, "Local\\MarburgumIIServerStop-" + Pid);
+            if (stop == IntPtr.Zero) return false;
+            try { return SetEvent(stop); } finally { CloseHandle(stop); }
         }
 
         public void Dispose()
@@ -408,7 +425,7 @@ function Wait-SmokeRole($Role) {
     $Role.ExitCode
 }
 
-<# Stops a role (CTRL_BREAK, then the whole job after GraceSeconds) and releases it. Safe on $null. #>
+<# Stops a role (a server's stop event, then the whole job after GraceSeconds) and releases it. Safe on $null. #>
 function Stop-SmokeRole($Role, [int]$GraceSeconds = 10) {
     if ($null -eq $Role) { return }
     try { $Role.Stop($GraceSeconds * 1000) } finally { $Role.Dispose() }
