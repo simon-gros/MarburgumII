@@ -643,7 +643,7 @@ pub mod tests {
 
     pub fn service(dir: &std::path::Path) -> (Service, Inbox) {
         let inbox = Inbox::default();
-        let models = vec!["protagonist".to_string(), "manny".into(), "quinn".into()];
+        let models = vec!["protagonist".to_string(), "tone".into(), "maja".into()];
         (Service::open(dir.join("accounts.json"), Box::new(inbox.clone()), models, servers()).unwrap(), inbox)
     }
 
@@ -664,7 +664,7 @@ pub mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (mut service, inbox) = service(dir.path());
         let session = signed_in(&mut service, &inbox);
-        service.create_character(&session, "req-1", "Ana", "Kos", "manny", 40).unwrap();
+        service.create_character(&session, "req-1", "Ana", "Kos", "tone", 40).unwrap();
         let a = service.admission(&session, SERVER, 41).unwrap();
         let b = service.admission(&session, SERVER, 42).unwrap();
         assert_ne!(a.key, b.key);
@@ -684,9 +684,9 @@ pub mod tests {
         let me = service.me(&session, 40).unwrap();
         assert_eq!(me, AccountView { username: "ana_k".into(), character: None });
         assert_eq!(code_of(service.admission(&session, SERVER, 40)), "no_character");
-        let made = service.create_character(&session, "req-1", " Žiga ", "Kos", "quinn", 50).unwrap();
+        let made = service.create_character(&session, "req-1", " Žiga ", "Kos", "maja", 50).unwrap();
         let character = made.character.expect("character");
-        assert_eq!((character.first_name.as_str(), character.last_name.as_str(), character.model.as_str()), ("Žiga", "Kos", "quinn"));
+        assert_eq!((character.first_name.as_str(), character.last_name.as_str(), character.model.as_str()), ("Žiga", "Kos", "maja"));
         let issued = service.admission(&session, SERVER, 60).unwrap();
         let ticket = issued.ticket.clone();
         assert_eq!(code_of(service.redeem("wrong-key-wrong-key-wrong-key-xx", &ticket, 61)), "server_key_invalid");
@@ -840,7 +840,7 @@ pub mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (mut service, inbox) = service(dir.path());
         let session = signed_in(&mut service, &inbox);
-        service.create_character(&session, "r1", "Ana", "Kos", "quinn", 40).unwrap();
+        service.create_character(&session, "r1", "Ana", "Kos", "maja", 40).unwrap();
         let tickets: Vec<String> = (0..5).map(|i| service.admission(&session, SERVER, 50 + i).unwrap().ticket).collect();
         assert_eq!(service.admissions.len(), ADMISSIONS_PER_ACCOUNT);
         for (i, ticket) in tickets.iter().enumerate() {
@@ -873,7 +873,7 @@ pub mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (mut service, inbox) = service(dir.path());
         let session = signed_in(&mut service, &inbox);
-        service.create_character(&session, "req-1", "Ana", "Kos", "manny", 40).unwrap();
+        service.create_character(&session, "req-1", "Ana", "Kos", "tone", 40).unwrap();
         assert_eq!(code_of(service.admission(&session, "evil.example.si:7777", 41)), "server_unknown", "lured elsewhere");
         assert_eq!(code_of(service.admission(&session, "127.0.0.1:7778", 41)), "server_unknown", "another port");
         assert_eq!(code_of(service.admission(&session, "not an address", 41)), "server_unknown");
@@ -892,7 +892,7 @@ pub mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (mut service, inbox) = service(dir.path());
         let session = signed_in(&mut service, &inbox);
-        service.create_character(&session, "r1", "Ana", "Kos", "quinn", 40).unwrap();
+        service.create_character(&session, "r1", "Ana", "Kos", "maja", 40).unwrap();
         let ticket = service.admission(&session, SERVER, 41).unwrap().ticket;
         service.logout(&session, 42).unwrap();
         assert_eq!(code_of(service.redeem(KEY, &ticket, 43)), "ticket_invalid", "after logout");
@@ -934,17 +934,17 @@ pub mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (mut service, inbox) = service(dir.path());
         let session = signed_in(&mut service, &inbox);
-        assert_eq!(code_of(service.create_character("forged", "r", "Ana", "Kos", "quinn", 40)), "session_invalid");
-        assert_eq!(code_of(service.create_character(&session, "r", "A", "Kos", "quinn", 40)), "first_name_length");
-        assert_eq!(code_of(service.create_character(&session, "r", "Ana", "K0s", "quinn", 40)), "last_name_characters");
+        assert_eq!(code_of(service.create_character("forged", "r", "Ana", "Kos", "maja", 40)), "session_invalid");
+        assert_eq!(code_of(service.create_character(&session, "r", "A", "Kos", "maja", 40)), "first_name_length");
+        assert_eq!(code_of(service.create_character(&session, "r", "Ana", "K0s", "maja", 40)), "last_name_characters");
         assert_eq!(code_of(service.create_character(&session, "r", "Ana", "Kos", "/Game/Evil.Evil", 40)), "model_unknown");
-        assert_eq!(code_of(service.create_character(&session, "", "Ana", "Kos", "quinn", 40)), "request_invalid");
+        assert_eq!(code_of(service.create_character(&session, "", "Ana", "Kos", "maja", 40)), "request_invalid");
         let revision = service.store().revision;
-        let made = service.create_character(&session, "r1", "Ana", "Kos", "quinn", 41).unwrap();
-        let again = service.create_character(&session, "r1", "Ana", "Kos", "quinn", 42).unwrap();
+        let made = service.create_character(&session, "r1", "Ana", "Kos", "maja", 41).unwrap();
+        let again = service.create_character(&session, "r1", "Ana", "Kos", "maja", 42).unwrap();
         assert_eq!(made, again);
         assert_eq!(service.store().revision, revision + 1, "the retry wrote nothing");
-        assert_eq!(code_of(service.create_character(&session, "r2", "Eva", "Kos", "manny", 43)), "character_exists");
+        assert_eq!(code_of(service.create_character(&session, "r2", "Eva", "Kos", "tone", 43)), "character_exists");
     }
 
     #[test]
@@ -974,7 +974,7 @@ pub mod tests {
         let before = service.store().clone();
         // A directory where the temporary file must go makes every write fail.
         std::fs::create_dir(dir.path().join("accounts.json.tmp")).unwrap();
-        assert_eq!(code_of(service.create_character(&session, "r", "Ana", "Kos", "quinn", 50)), "store_unavailable");
+        assert_eq!(code_of(service.create_character(&session, "r", "Ana", "Kos", "maja", 50)), "store_unavailable");
         assert_eq!(service.store(), &before);
         assert!(service.me(&session, 60).unwrap().character.is_none());
     }

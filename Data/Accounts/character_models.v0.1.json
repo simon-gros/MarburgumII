@@ -7,19 +7,19 @@
       "id": "protagonist",
       "name": { "en": "Protagonist", "sl": "Protagonist" },
       "mesh": "/Game/Characters/Protagonist/SKM_Protagonist.SKM_Protagonist",
-      "provenance": "Generated and retopologised in this project (ADR-031)"
+      "provenance": "Generated and retopologised in this project (ADR-031); back and sides from TRELLIS.2 (ADR-095)"
     },
     {
-      "id": "manny",
-      "name": { "en": "Manny", "sl": "Manny" },
-      "mesh": "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple",
-      "provenance": "Epic UE5 template mannequin, engine-licensed"
+      "id": "maja",
+      "name": { "en": "Maja", "sl": "Maja" },
+      "mesh": "/Game/Characters/Maja/SKM_Maja.SKM_Maja",
+      "provenance": "Z-Image-Turbo concept and TRELLIS.2 mesh, rigged in this project (ADR-095)"
     },
     {
-      "id": "quinn",
-      "name": { "en": "Quinn", "sl": "Quinn" },
-      "mesh": "/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple",
-      "provenance": "Epic UE5 template mannequin, engine-licensed"
+      "id": "tone",
+      "name": { "en": "Tone", "sl": "Tone" },
+      "mesh": "/Game/Characters/Tone/SKM_Tone.SKM_Tone",
+      "provenance": "Z-Image-Turbo concept and TRELLIS.2 mesh, rigged in this project (ADR-095)"
     }
   ]
 }

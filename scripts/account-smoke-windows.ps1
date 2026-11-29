@@ -5,8 +5,8 @@
 # server that requires accounts. Then:
 #   FIRST     a rendered client on the real screens: register, a wrong code, the code from the outbox, two
 #             passwords that differ, username and password, every body in the creator's 3D preview (and one
-#             turn), a refused name, the character (Špela Kovačič, Quinn); Connect enters the world as her,
-#             wearing Quinn.
+#             turn), a refused name, the character (Špela Kovačič, Maja); Connect enters the world as her,
+#             wearing Maja.
 #   RETURN    a second rendered client: a wrong password, then the right one; no creator; the same character.
 #   Admission, with a second account made through the HTTP API (curl):
 #     a development key, no ticket and a forged ticket are refused;
@@ -247,7 +247,7 @@ function ConvertTo-Count([string]$Value) {
 $playerPassword = Join-Path $secrets 'player.password'
 Write-SmokeText $playerPassword 'drava-bridge-1990'
 $player = @('-MB2AccountEmail=spela.kovacic@example.si', '-MB2AccountUser=spela_k', "-MB2AccountPasswordFile=$playerPassword",
-    '-MB2AccountFirst=Špela', '-MB2AccountLast=Kovačič', '-MB2AccountModel=quinn')
+    '-MB2AccountFirst=Špela', '-MB2AccountLast=Kovačič', '-MB2AccountModel=maja')
 
 try {
     "Account service on $serviceUrl, dedicated server ($Mode) on $map port $port; evidence in $outDir"
@@ -257,7 +257,7 @@ try {
     'First launch and returning player (rendered)'
     Invoke-AccountClient 'first' 'FIRST' '/Game/Maps/FrontEnd' ($accountsArgs + @("-MB2Server=127.0.0.1:$port") + $renderArgs +
         @("-MB2AccountShot=$(Join-Path $outDir 'first')", "-MB2AccountOutbox=$(Join-Path $outDir 'outbox')", '-MB2AccountTimeout=150') + $player)
-    Test-Server 'admitted the new character' 'MB2ACCOUNT role=server event=admitted .* model=quinn'
+    Test-Server 'admitted the new character' 'MB2ACCOUNT role=server event=admitted .* model=maja'
     Invoke-AccountClient 'return' 'RETURN' '/Game/Maps/FrontEnd' ($accountsArgs + @("-MB2Server=127.0.0.1:$port") + $renderArgs +
         @("-MB2AccountShot=$(Join-Path $outDir 'return')", '-MB2AccountTimeout=150') + $player)
     $firstId = Get-CharacterId (Join-Path $outDir 'client-first.log') 'FIRST'
@@ -274,7 +274,7 @@ try {
     $ticket = Get-JsonField (Invoke-Api 'POST' '/v1/verify' "{`"email`":`"bor@example.si`",`"code`":`"$(Get-CodeFor 'bor@example.si')`"}") 'ticket'
     [void](Invoke-Api 'POST' '/v1/setup' "{`"ticket`":`"$ticket`",`"username`":`"bor_m`",`"password`":`"pohorje-snow-1991`"}")
     $session = Get-JsonField (Invoke-Api 'POST' '/v1/login' '{"username":"bor_m","password":"pohorje-snow-1991"}') 'session'
-    [void](Invoke-Api 'POST' '/v1/character' '{"request":"r1","first_name":"Bor","last_name":"Mlakar","model":"manny"}' $session)
+    [void](Invoke-Api 'POST' '/v1/character' '{"request":"r1","first_name":"Bor","last_name":"Mlakar","model":"tone"}' $session)
     # admit <server address>: ask for a ticket; returns its ticket and key.
     function Get-Admission([string]$Address) {
         $answer = Invoke-Api 'POST' '/v1/admission' "{`"server`":`"$Address`"}" $session
@@ -303,7 +303,7 @@ try {
     $t1 = Get-Admission "localhost:$port"
     $ticket1 = $t1.Ticket
     Test-Equal "melje cannot spend this server's ticket" (Get-RedeemStatus (Join-Path $secrets 'melje.key') $ticket1) '403'
-    $redeemPattern = 'MB2ACCOUNT role=server event=ticket_redeemed .* model=manny encrypted=1'
+    $redeemPattern = 'MB2ACCOUNT role=server event=ticket_redeemed .* model=tone encrypted=1'
     $redeemedBefore = Get-SmokeLogCount $serverLog $redeemPattern
     $stolen = Start-AccountClient 'stolen' 'REFUSED' "127.0.0.1:${port}?EncryptionToken=$ticket1" @('-nullrhi', '-MB2AccountTimeout=120', "-MB2AdmissionKey=$(New-RandomB64)")
     for ($i = 0; $i -lt 240; $i++) {
@@ -317,11 +317,11 @@ try {
     $relay = Start-Mb2Role @('wire-relay', "127.0.0.1:$relayPort", "127.0.0.1:$port", $wireFile) (Join-Path $outDir 'relay.log')
     Start-Sleep -Seconds 1
     $admitted = Start-AccountClient 'admitted' 'ADMITTED' "127.0.0.1:${relayPort}?EncryptionToken=$ticket1" ($nullrhi + @("-MB2AdmissionKey=$($t1.Key)",
-        '-MB2AccountHold=40', '-MB2AccountFirst=Bor', '-MB2AccountLast=Mlakar', '-MB2AccountModel=manny'))
+        '-MB2AccountHold=40', '-MB2AccountFirst=Bor', '-MB2AccountLast=Mlakar', '-MB2AccountModel=tone'))
     [void](Wait-SmokeLog (Join-Path $outDir 'client-admitted.log') 'tag=ADMITTED event=in_world' 120)
     Complete-AccountClient $stolen -Detached
-    $admittedManny = Get-SmokeLogCount $serverLog 'MB2ACCOUNT role=server event=admitted .* model=manny'
-    Test-Equal 'admitted the player, once, with the ticket the thief redeemed first' $admittedManny '1'
+    $admittedTone = Get-SmokeLogCount $serverLog 'MB2ACCOUNT role=server event=admitted .* model=tone'
+    Test-Equal 'admitted the player, once, with the ticket the thief redeemed first' $admittedTone '1'
     # The player's own ticket and key again, while it is in the world: the ticket is redeemable, the character is not.
     Invoke-AccountClient 'replay' 'REFUSED' "127.0.0.1:${port}?EncryptionToken=$ticket1" ($nullrhi + @("-MB2AdmissionKey=$($t1.Key)"))
     $t2 = Get-Admission "127.0.0.1:$port"
@@ -334,7 +334,7 @@ try {
     # On the wire: the ticket is in the hello (the scan's own control: it finds a string the engine bit-packed), and
     # nothing the server sends after it, nor the client's login, carries these in the clear.
     $wireScan = Join-Path $outDir 'wire-scan.txt'
-    $scan = @(Invoke-Mb2 wire-scan $wireFile $ticket1 /Game/World/lent MarburgumGameMode Mlakar manny)
+    $scan = @(Invoke-Mb2 wire-scan $wireFile $ticket1 /Game/World/lent MarburgumGameMode Mlakar tone)
     $scanCode = $LASTEXITCODE
     Write-SmokeFile $wireScan $scan
     if ($scanCode) { exit $scanCode }
@@ -354,7 +354,7 @@ try {
     Test-Equal 'the relay carried the session (100+ datagrams)' $packetsOk 'yes'
     $helloOk = 'no'; if ((ConvertTo-Count (Get-WireHits $ticket1 'client')) -ge 1) { $helloOk = 'yes' }
     Test-Equal 'the hello carried the ticket in the clear (scan control)' $helloOk 'yes'
-    foreach ($needle in '/Game/World/lent', 'MarburgumGameMode', 'Mlakar', 'manny') {
+    foreach ($needle in '/Game/World/lent', 'MarburgumGameMode', 'Mlakar', 'tone') {
         Test-Equal "no '$needle' on the wire" ((ConvertTo-Count (Get-WireHits $needle 'client')) + (ConvertTo-Count (Get-WireHits $needle 'server'))) '0'
     }
     $replays = Get-SmokeLogCount $serverLog 'admission_refused stage=redeem reason="Your sign-in for this world has expired'

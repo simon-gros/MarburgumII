@@ -50,8 +50,8 @@ namespace MarburgumII::Accounts
 
     inline constexpr FCharacterModel CharacterModels[] = {
         { TEXT("protagonist"), TEXT("Protagonist"), TEXT("Protagonist"), TEXT("/Game/Characters/Protagonist/SKM_Protagonist.SKM_Protagonist") },
-        { TEXT("manny"), TEXT("Manny"), TEXT("Manny"), TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple") },
-        { TEXT("quinn"), TEXT("Quinn"), TEXT("Quinn"), TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple") },
+        { TEXT("maja"), TEXT("Maja"), TEXT("Maja"), TEXT("/Game/Characters/Maja/SKM_Maja.SKM_Maja") },
+        { TEXT("tone"), TEXT("Tone"), TEXT("Tone"), TEXT("/Game/Characters/Tone/SKM_Tone.SKM_Tone") },
     };
 
     inline const FCharacterModel* FindModel(const FName Id)

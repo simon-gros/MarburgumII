@@ -479,7 +479,7 @@ mod tests {
         let (status, _) = call(&app, "GET", "/v1/me", Some("Bearer forged"), json!({})).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
         let (status, body) = call(&app, "POST", "/v1/character", Some(&bearer),
-            json!({ "request": "r1", "first_name": "Špela", "last_name": "Kos", "model": "manny" })).await;
+            json!({ "request": "r1", "first_name": "Špela", "last_name": "Kos", "model": "tone" })).await;
         assert_eq!((status, body["character"]["first_name"].as_str()), (StatusCode::OK, Some("Špela")));
         let (status, body) = call(&app, "POST", "/v1/admission", Some(&bearer), json!({})).await;
         assert_eq!((status, body["error"].as_str()), (StatusCode::BAD_REQUEST, Some("request_invalid")), "the server must be named");
@@ -493,7 +493,7 @@ mod tests {
         let (status, _) = call(&app, "POST", "/v1/server/redeem", Some(&bearer), json!({ "ticket": ticket })).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "a player session is not the server key");
         let (status, body) = call(&app, "POST", "/v1/server/redeem", Some(&format!("MB2-Server {KEY}")), json!({ "ticket": ticket })).await;
-        assert_eq!((status, body["character"]["model"].as_str()), (StatusCode::OK, Some("manny")));
+        assert_eq!((status, body["character"]["model"].as_str()), (StatusCode::OK, Some("tone")));
         assert_eq!(body["key"].as_str(), Some(key.as_str()), "the server gets the client's connection key (ADR-083)");
         let (status, _) = call(&app, "POST", "/v1/logout", Some(&bearer), json!({})).await;
         assert_eq!(status, StatusCode::OK);

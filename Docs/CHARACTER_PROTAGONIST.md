@@ -2,6 +2,8 @@
 
 **Status (2026-11-25):** retopologised and rebaked (ADR-031): about 11.8k quads, with 2048² colour and normal maps baked without any research-licensed rasterizer. The generated back of the shirt is calmed (ADR-035), because the third-person camera looks at it most of the time, the arm's skin no longer lands on the left flank of the shirt (ADR-037), the material is matte instead of plastic-shiny (ADR-038), and the face is one island taken from the concept, with a flat normal map, so it reads in the creator and up close (ADR-058). The head carries TRELLIS's shape (ears, jaw, the nose in profile) instead of the retopology's smooth egg, with the concept registered onto it (ADR-059). The right ear, which TRELLIS left as a hole into the head and the fit followed into a dent, is the left one mirrored (ADR-092). Imported into UE 5.8.3 on the template mannequin skeleton. It is the player's body in third person, animated by the template's `ABP_Unarmed` (ADR-023). Not owner-playtested.
 
+**Update (2026-11-29, ADR-095):** the back and sides, where the concept never looked, now come from a TRELLIS.2 run on the same concept. The body was fitted to the new surface; the topology, UVs, skin weights, hands, head and front texture are unchanged. He is imported with `scripts/create-character-content.ps1 protagonist`. See [CHARACTER_ROSTER.md](CHARACTER_ROSTER.md); the files and hashes below are those of the ADR-031..092 body, and `SKM_Protagonist.fbx` and the two textures have since been replaced.
+
 ![Retopologised body: front, side and face](Captures/character-protagonist/retopo_preview.jpg)
 
 ![Back of the shirt before and after ADR-035 (Blender, same light)](Captures/character-protagonist/back_before_after.jpg)

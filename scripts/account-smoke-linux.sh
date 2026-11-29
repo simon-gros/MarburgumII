@@ -5,8 +5,8 @@
 # server that requires accounts. Then:
 #   FIRST     a rendered client on the real screens: register, a wrong code, the code from the outbox, two
 #             passwords that differ, username and password, every body in the creator's 3D preview (and one
-#             turn), a refused name, the character (Špela Kovačič, Quinn); Connect enters the world as her,
-#             wearing Quinn.
+#             turn), a refused name, the character (Špela Kovačič, Maja); Connect enters the world as her,
+#             wearing Maja.
 #   RETURN    a second rendered client: a wrong password, then the right one; no creator; the same character.
 #   Admission, with a second account made through the HTTP API (curl):
 #     a development key, no ticket and a forged ticket are refused;
@@ -234,7 +234,7 @@ expect_server() { # expect_server <what> <pattern>
 printf 'drava-bridge-1990' > "$secrets/player.password"
 chmod 600 "$secrets/player.password"
 player=(-MB2AccountEmail=spela.kovacic@example.si -MB2AccountUser=spela_k "-MB2AccountPasswordFile=$secrets/player.password"
-    -MB2AccountFirst=Špela -MB2AccountLast=Kovačič -MB2AccountModel=quinn)
+    -MB2AccountFirst=Špela -MB2AccountLast=Kovačič -MB2AccountModel=maja)
 
 echo "Account service on $service_url, dedicated server ($mode) on $map port $port; evidence in $out_dir"
 start_service "$out_dir/service-1.log"
@@ -243,7 +243,7 @@ start_server "$out_dir/server.log"
 echo "First launch and returning player (rendered)"
 client first FIRST /Game/Maps/FrontEnd "${accounts_args[@]}" "-MB2Server=127.0.0.1:$port" "${render_args[@]}" "-MB2AccountShot=$out_dir/first" \
     "-MB2AccountOutbox=$out_dir/outbox" -MB2AccountTimeout=150 "${player[@]}"
-expect_server "admitted the new character" 'MB2ACCOUNT role=server event=admitted .* model=quinn'
+expect_server "admitted the new character" 'MB2ACCOUNT role=server event=admitted .* model=maja'
 client return RETURN /Game/Maps/FrontEnd "${accounts_args[@]}" "-MB2Server=127.0.0.1:$port" "${render_args[@]}" "-MB2AccountShot=$out_dir/return" \
     -MB2AccountTimeout=150 "${player[@]}"
 first_id=$(grep -aoh 'tag=FIRST event=character_ready character=c_[0-9a-f]*' "$out_dir/client-first.log" | sed 's/.*character=//')
@@ -260,7 +260,7 @@ api POST /v1/register '{"email":"bor@example.si"}' >/dev/null
 ticket=$(api POST /v1/verify "{\"email\":\"bor@example.si\",\"code\":\"$(code_for bor@example.si)\"}" | json ticket)
 api POST /v1/setup "{\"ticket\":\"$ticket\",\"username\":\"bor_m\",\"password\":\"pohorje-snow-1991\"}" >/dev/null
 session=$(api POST /v1/login '{"username":"bor_m","password":"pohorje-snow-1991"}' | json session)
-api POST /v1/character '{"request":"r1","first_name":"Bor","last_name":"Mlakar","model":"manny"}' "$session" >/dev/null
+api POST /v1/character '{"request":"r1","first_name":"Bor","last_name":"Mlakar","model":"tone"}' "$session" >/dev/null
 random_b64() { head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '='; }
 # admit <server address> <name>: ask for a ticket; sets <name>_ticket and <name>_key.
 admit() {
@@ -291,28 +291,28 @@ echo "Encrypted transport (ADR-083)"
 admit "localhost:$port" t1
 ticket_1=$t1_ticket
 expect_eq "melje cannot spend this server's ticket" "$(redeem_as "$secrets/melje.key" "$ticket_1")" 403
-redeemed_before=$({ grep -ac 'MB2ACCOUNT role=server event=ticket_redeemed .* model=manny encrypted=1' "$out_dir/server.log" || true; })
+redeemed_before=$({ grep -ac 'MB2ACCOUNT role=server event=ticket_redeemed .* model=tone encrypted=1' "$out_dir/server.log" || true; })
 client stolen REFUSED "127.0.0.1:$port?EncryptionToken=$ticket_1" -nullrhi -MB2AccountTimeout=120 "-MB2AdmissionKey=$(random_b64)" &
 stolen_pid=$!
 for _ in $(seq 1 240); do
-    [[ $({ grep -ac 'MB2ACCOUNT role=server event=ticket_redeemed .* model=manny encrypted=1' "$out_dir/server.log" || true; }) -gt $redeemed_before ]] && break
+    [[ $({ grep -ac 'MB2ACCOUNT role=server event=ticket_redeemed .* model=tone encrypted=1' "$out_dir/server.log" || true; }) -gt $redeemed_before ]] && break
     sleep 0.25
 done
-expect_server "redeemed the stolen ticket at the thief's hello" 'MB2ACCOUNT role=server event=ticket_redeemed .* model=manny encrypted=1'
+expect_server "redeemed the stolen ticket at the thief's hello" 'MB2ACCOUNT role=server event=ticket_redeemed .* model=tone encrypted=1'
 # The admitted client joins through the recording relay, as an observer on the path would see it.
 relay_port=$((port + 3))
 "$repo_root/scripts/mb2.sh" wire-relay "127.0.0.1:$relay_port" "127.0.0.1:$port" "$out_dir/wire-admitted.txt" > "$out_dir/relay.log" 2>&1 &
 relay_pid=$!
 sleep 1
 client admitted ADMITTED "127.0.0.1:$relay_port?EncryptionToken=$ticket_1" "${nullrhi[@]}" "-MB2AdmissionKey=$t1_key" -MB2AccountHold=40 \
-    -MB2AccountFirst=Bor -MB2AccountLast=Mlakar -MB2AccountModel=manny &
+    -MB2AccountFirst=Bor -MB2AccountLast=Mlakar -MB2AccountModel=tone &
 admitted_pid=$!
 for _ in $(seq 1 240); do
     grep -aq 'tag=ADMITTED event=in_world' "$out_dir/client-admitted.log" 2>/dev/null && break
     sleep 0.5
 done
 wait "$stolen_pid" || true
-admitted_manny=$({ grep -ac 'MB2ACCOUNT role=server event=admitted .* model=manny' "$out_dir/server.log" || true; })
+admitted_manny=$({ grep -ac 'MB2ACCOUNT role=server event=admitted .* model=tone' "$out_dir/server.log" || true; })
 expect_eq "admitted the player, once, with the ticket the thief redeemed first" "$admitted_manny" 1
 # The player's own ticket and key again, while it is in the world: the ticket is redeemable, the character is not.
 client replay REFUSED "127.0.0.1:$port?EncryptionToken=$ticket_1" "${nullrhi[@]}" "-MB2AdmissionKey=$t1_key"
@@ -325,14 +325,14 @@ grep -aq 'tag=ADMITTED event=pass' "$out_dir/client-admitted.log" || status=1
 stop_relay
 # On the wire: the ticket is in the hello (the scan's own control: it finds a string the engine bit-packed), and
 # nothing the server sends after it, nor the client's login, carries these in the clear.
-"$repo_root/scripts/mb2.sh" wire-scan "$out_dir/wire-admitted.txt" "$ticket_1" /Game/World/lent MarburgumGameMode Mlakar manny \
+"$repo_root/scripts/mb2.sh" wire-scan "$out_dir/wire-admitted.txt" "$ticket_1" /Game/World/lent MarburgumGameMode Mlakar tone \
     > "$out_dir/wire-scan.txt"
 sed 's/needle=[A-Za-z0-9_-]\{43\} /needle=<ticket> /; s/^/  /' "$out_dir/wire-scan.txt"
 wire_hits() { grep "needle=$1 " "$out_dir/wire-scan.txt" | sed -n "s/.* $2_hits=\([0-9]*\).*/\1/p"; }
 wire_packets=$(sed -n 's/^wire packets=\([0-9]*\).*/\1/p' "$out_dir/wire-scan.txt")
 expect_eq "the relay carried the session (100+ datagrams)" "$([[ ${wire_packets:-0} -ge 100 ]] && echo yes || echo "no (${wire_packets:-0})")" yes
 expect_eq "the hello carried the ticket in the clear (scan control)" "$([[ $(wire_hits "$ticket_1" client) -ge 1 ]] && echo yes || echo no)" yes
-for needle in /Game/World/lent MarburgumGameMode Mlakar manny; do
+for needle in /Game/World/lent MarburgumGameMode Mlakar tone; do
     expect_eq "no '$needle' on the wire" "$(( $(wire_hits "$needle" client) + $(wire_hits "$needle" server) ))" 0
 done
 replays=$(grep -ac 'admission_refused stage=redeem reason="Your sign-in for this world has expired' "$out_dir/server.log" || true)
