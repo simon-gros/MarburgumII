@@ -9,7 +9,10 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'lib\MarburgumSmoke.psm1') -Force -DisableNameChecking
 
 $repoRoot = Get-RepoRoot
-if (-not $Which) { $Which = 'all' }
+if (-not $Which -or $Which -eq 'all') { $Which = 'maja,tone' }
+if (($Which -split ',' | ForEach-Object { $_.Trim() }) -contains 'protagonist') {
+    throw 'The Protagonist uses checked-in multi-material assets; see Docs/CHARACTER_PROTAGONIST.md for reimport guidance.'
+}
 
 if (-not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.8.4 installation root.' }
 

@@ -9,6 +9,12 @@ set -euo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 ue_root="${UE_ROOT:-}"
 which="${1:-all}"
+if [[ "$which" == "all" ]]; then which="maja,tone"; fi
+which_lower="${which,,}"
+if [[ ",${which_lower//[[:space:]]/}," == *,protagonist,* ]]; then
+    echo 'The Protagonist uses checked-in multi-material assets; see Docs/CHARACTER_PROTAGONIST.md for reimport guidance.' >&2
+    exit 2
+fi
 
 if [[ -z "$ue_root" ]]; then
     echo "Set UE_ROOT to your Unreal Engine 5.8.4 installation root." >&2
