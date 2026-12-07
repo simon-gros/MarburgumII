@@ -1,0 +1,142 @@
+[
+  {
+    "id": "renault_4_gtl",
+    "name": "1988 Renault 4 GTL Katrca five-door",
+    "color": "ivory",
+    "details": "upright skinny body, round lights in square black housings, plain steel wheels",
+    "seed": 691207
+  },
+  {
+    "id": "renault_clio_i",
+    "name": "1994 Renault Clio I Phase 2 five-door",
+    "color": "deep teal",
+    "details": "small upright body, horizontal original lamps, black rub strips",
+    "seed": 699126
+  },
+  {
+    "id": "renault_clio_ii",
+    "name": "1998 Renault Clio II Phase 1 three-door",
+    "color": "light blue",
+    "details": "rounded original oval lamps, not the angular 2001 facelift",
+    "seed": 707045
+  },
+  {
+    "id": "vw_golf_ii",
+    "name": "1990 Volkswagen Golf Mk2 CL five-door European specification",
+    "color": "deep burgundy red",
+    "details": "boxy outline, exactly one round light per side in black slatted grille, black bumpers and body rub strips, plain small steel wheels, no GTI trim",
+    "seed": 714964
+  },
+  {
+    "id": "cimos_diana",
+    "name": "Citroen Dyane 6 1977, French classic car",
+    "color": "yellow ochre",
+    "details": "rectangular headlights fully recessed into STEPPED front wings, flat narrow bonnet, pointed flat trapezoid front grille, corrugated four-door sides, squared upright canvas roof. Factory rear quarter windows.",
+    "seed": 892157
+  },
+  {
+    "id": "bmw_e36_coupe",
+    "name": "1993 BMW 320i E36 two-door coupe",
+    "color": "smoked silver",
+    "details": "two frameless doors, narrow twin kidneys, rectangular covers over round lamps, no M3 kit",
+    "seed": 730802
+  },
+  {
+    "id": "mercedes_w202",
+    "name": "1994 Mercedes-Benz C180 W202 four-door sedan",
+    "color": "dark blue-black",
+    "details": "chrome radiator grille, near rectangular lamps, modest trunk, unmodified ride height",
+    "seed": 738721
+  },
+  {
+    "id": "renault_laguna_i",
+    "name": "1995 Renault Laguna I Phase 1 five-door liftback",
+    "color": "dark green metallic",
+    "details": "long low rounded profile, narrow swept lamps, short rear deck",
+    "seed": 746640
+  },
+  {
+    "id": "vw_polo_6n",
+    "name": "1996 Volkswagen Polo III 6N1 five-door hatchback",
+    "color": "indigo",
+    "details": "broad original rectangular lamps, black rub strips, not the 6N2 facelift",
+    "seed": 754559
+  },
+  {
+    "id": "renault_megane_i",
+    "name": "1997 Renault Megane I Phase 1 five-door hatchback",
+    "color": "wine red",
+    "details": "original narrow split grille, curving original nose, oval quarter window",
+    "seed": 762478
+  },
+  {
+    "id": "audi_a6_c5",
+    "name": "1998 Audi A6 C5 four-door sedan",
+    "color": "silver grey",
+    "details": "long curved roof, separate upper and lower grilles, original rounded rectangular lamps, no singleframe grille",
+    "seed": 770397
+  },
+  {
+    "id": "vw_golf_iv",
+    "name": "1999 Volkswagen Golf IV five-door",
+    "color": "silver-blue",
+    "details": "smooth slab sides, glass lamp clusters with paired circular internal reflectors, factory body-color bumpers, no R32 trim",
+    "seed": 778316
+  },
+  {
+    "id": "zastava_750",
+    "name": "Zastava Fico 750, SEAT 600 or Fiat 600 four-seat classic, production 1970s",
+    "color": "pale pastel blue",
+    "details": "steel roof painted same pastel blue, rounded tall rear passenger windows, single curved windshield, thin plain chrome bumper, small silver round hubcaps. Rounded nose panel carries a small winged badge, never a grille. Two doors total.",
+    "seed": 955509
+  },
+  {
+    "id": "zastava_101",
+    "name": "1989 Zastava 101 Skala 55 five-door hatchback",
+    "color": "warm off-white",
+    "details": "Fiat 128 derived angular nose, round lamps in black grille, high cabin and slanted hatch instead of trunk",
+    "seed": 794154
+  },
+  {
+    "id": "yugo_45",
+    "name": "Yugo 45, a 1980s Yugoslav-built compact three-door hatchback",
+    "color": "factory red",
+    "details": "straight thin cabin pillars, single front side door, rear quarter window, short blocky rear overhang and short hood. European front lights are small rectangular clusters with adjacent amber lamps, grille has tiny Yugo badge, 13-inch plain steel wheels, black bumper.",
+    "seed": 971347
+  },
+  {
+    "id": "vw_golf_iii",
+    "name": "1994 Volkswagen Golf III 1.8 CL five-door",
+    "color": "graphite",
+    "details": "rounded boxy outline with rounded rectangular one-piece lamps, dark side strips, no GTI badge",
+    "seed": 809992
+  },
+  {
+    "id": "opel_astra_f",
+    "name": "1993 Opel Astra F five-door hatchback pre-facelift",
+    "color": "petrol blue",
+    "details": "original low rectangular lamps, straight shoulder and black rubbing strip, charcoal bumpers",
+    "seed": 817911
+  },
+  {
+    "id": "opel_corsa_b",
+    "name": "1995 Opel Corsa B three-door hatchback",
+    "color": "pastel turquoise",
+    "details": "bubble cabin, oval front lamp clusters, curved rear quarter window, modest wheels",
+    "seed": 825830
+  },
+  {
+    "id": "fiat_punto_176",
+    "name": "Fiat Punto first generation 1995, original Giugiaro styling, three-door",
+    "color": "dark plum red",
+    "details": "short curved nose with two very narrow swept horizontal front lamps with clear corners, one long door and one handle on visible side, long sharply sloping windshield and high tall hatchback roof. Distinctive entire vertical rear lamp extends up each rear roof pillar. Very small original Fiat slanted-bar logo.",
+    "seed": 1003023
+  },
+  {
+    "id": "skoda_felicia_791",
+    "name": "1995 Skoda Felicia I Type 791 five-door hatchback pre-facelift",
+    "color": "sage green",
+    "details": "original narrow grille and rectangular lamps, Favorit-derived upright body, no later Octavia-style chrome grille",
+    "seed": 841668
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "yugo_45",
+    "title": "Yugo_Ciao.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Yugo_Ciao.jpg",
+    "credit": "KGC626",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "accessed": "2026-12-06",
+    "sha256": "BC5EAF37DB9A50B93FAEFCF32C5DAD1B70963E9F40D5CDDEDA5B27B95E22EEBB",
+    "use": "Human visual reference only; donor pixels were not submitted to the model."
+  },
+  {
+    "id": "zastava_750",
+    "title": "Zastava_750,_Zagreb,_2025.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Zastava_750%2C_Zagreb%2C_2025.jpg",
+    "credit": "Runolist",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "accessed": "2026-12-06",
+    "sha256": "938AFEBC3A052CF384711A99B46E494D44429164FAFA828DEBF69AE9338ADB44"
+  },
+  {
+    "id": "cimos_diana",
+    "title": "Cimos_Dyane_1977.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Cimos_Dyane_1977.JPG",
+    "credit": "Buch-t",
+    "licence": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+    "accessed": "2026-12-06",
+    "sha256": "20F4872424B8A386FB0969035BDADEACD686F2D8B387C3B390C9A0FF2607B86A",
+    "use": "Human visual reference only; donor pixels were not submitted to the model."
+  },
+  {
+    "id": "fiat_punto_176",
+    "title": "Fiat_Punto_GT_-_Modell_1993.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fiat_Punto_GT_-_Modell_1993.jpg",
+    "credit": "Waschmaus",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "accessed": "2026-12-06",
+    "sha256": null,
+    "use": "Original Commons photo reviewed remotely for body proportions only; no donor pixels submitted."
+  }
+]
