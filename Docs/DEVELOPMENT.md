@@ -259,7 +259,7 @@ The original's city hatchback is parked where the original game put it, about 16
 Saved/StagedBuilds/LinuxClient/MarburgumIIClient.sh '127.0.0.1:7777?MB2Start=lent_hatchback?MB2Character=simon'
 ```
 
-Press **E** at a door to get in (the driver's seat whenever its door is in reach), **W** to drive, **S** to brake and, once stopped, reverse, **A**/**D** to steer, **Shift** for the handbrake and **E** again to get out. The card in the lower right shows the speed. The mouse looks around; the camera swings back behind the car after a few seconds. A second client can ride along in a passenger seat. Cars are silent, and the car returns to its spot when the server restarts.
+Press **E** at a door to get in (the driver's seat whenever its door is in reach), **W** to drive, **S** to brake and, once stopped, reverse, **A**/**D** to steer, **Shift** for the handbrake and **E** again to get out. On an Xbox-style gamepad, **A** gets in or out, **RT** accelerates, **LT** brakes and reverses near a stop, the **left stick** steers, and **RB** applies the handbrake. RT still takes photographs when you are not the driver. The card in the lower right shows the speed. The mouse looks around; the camera swings back behind the car after a few seconds. A second client can ride along in a passenger seat. Cars are silent, and the car returns to its spot when the server restarts.
 
 Three of the original's people stand where it put them (ADR-041). The Belligerent drinker is on the promenade beside the hatchback, with the Evening walker a few metres along; the Newspaper reader is up on the square. To start a few steps in front of the drinker:
 

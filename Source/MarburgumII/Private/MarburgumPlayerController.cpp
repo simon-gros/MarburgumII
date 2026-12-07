@@ -13,7 +13,8 @@
 #include "MarburgumPlayerState.h"
 #include "MarburgumVehicle.h"
 #include "MarburgumVehicleContract.h"
-#include "MarburgumVehicleDynamics.h"
+#include "MarburgumDriverInput.h"
+#include "GameFramework/PlayerInput.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -101,10 +102,12 @@ void AMarburgumPlayerController::SetupInputComponent()
         InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AMarburgumPlayerController::RequestToggleShop);
         // P takes a photograph with the camera in custody (ADR-081).
         InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AMarburgumPlayerController::RequestPhotograph);
+        InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AMarburgumPlayerController::RequestVehicleHorn);
+        InputComponent->BindKey(EKeys::Gamepad_LeftThumbstick, IE_Pressed, this, &AMarburgumPlayerController::RequestVehicleHorn);
         // The same requests from a gamepad: A interacts, the right trigger is the shutter, View and Y open the Journal and
         // the Inventory, B closes a counter or decision and Menu is Escape. A screen that owns the keys reads the pad itself.
         InputComponent->BindKey(EKeys::Gamepad_FaceButton_Bottom, IE_Pressed, this, &AMarburgumPlayerController::RequestInteract);
-        InputComponent->BindKey(EKeys::Gamepad_RightTrigger, IE_Pressed, this, &AMarburgumPlayerController::RequestPhotograph);
+        InputComponent->BindKey(EKeys::Gamepad_RightTrigger, IE_Pressed, this, &AMarburgumPlayerController::RequestGamepadPhotograph);
         InputComponent->BindKey(EKeys::Gamepad_Special_Left, IE_Pressed, this, &AMarburgumPlayerController::RequestToggleJournal);
         InputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &AMarburgumPlayerController::RequestToggleInventory);
         InputComponent->BindKey(EKeys::Gamepad_FaceButton_Right, IE_Pressed, this, &AMarburgumPlayerController::RequestCancel);
@@ -502,6 +505,12 @@ void AMarburgumPlayerController::ServerToggleDoor_Implementation(AMarburgumDoor*
         PlayerState ? PlayerState->GetPlayerId() : -1, *Door->GetBuildingId().ToString());
 }
 
+void AMarburgumPlayerController::RequestGamepadPhotograph()
+{
+    const AMarburgumCharacter* Body = Cast<AMarburgumCharacter>(GetPawn());
+    if (!Body || !Body->IsDriving()) { RequestPhotograph(); }
+}
+
 void AMarburgumPlayerController::RequestPhotograph()
 {
     if (!IsLocalController() || bTyping)
@@ -686,6 +695,21 @@ void AMarburgumPlayerController::ServerExitVehicle_Implementation()
     ClientReceiveVehicleResult(bOk, TEXT("exit"), bOk ? NAME_None : Reason);
 }
 
+void AMarburgumPlayerController::RequestVehicleHorn()
+{
+    const AMarburgumCharacter* Body = Cast<AMarburgumCharacter>(GetPawn());
+    if (IsLocalController() && !bTyping && Body && Body->IsDriving()) { ServerVehicleHorn(); }
+}
+
+void AMarburgumPlayerController::ServerVehicleHorn_Implementation()
+{
+    const AMarburgumCharacter* Body = Cast<AMarburgumCharacter>(GetPawn());
+    if (AMarburgumVehicle* Vehicle = Body ? Body->GetSeatedVehicle() : nullptr)
+    {
+        Vehicle->TryHornAuthority(PlayerState);
+    }
+}
+
 void AMarburgumPlayerController::ServerSetVehicleInput_Implementation(float Throttle, float Brake, float Steer, bool bHandbrake)
 {
     // Identity comes from this connection's pawn, never the payload; only the driver's input counts.
@@ -754,53 +778,42 @@ void AMarburgumPlayerController::UpdateDriving()
 {
     using namespace MarburgumII::Vehicles;
     const AMarburgumCharacter* Body = Cast<AMarburgumCharacter>(GetPawn());
-    const AMarburgumVehicle* Car = Body && Body->IsDriving() ? Body->GetSeatedVehicle() : nullptr;
+    using namespace DriverInput;
+    AMarburgumVehicle* Car = Body && Body->IsDriving() ? Body->GetSeatedVehicle() : nullptr;
     if (!Car)
     {
+        LastInputCar.Reset();
+        bConfirmDrivingNeutral = false;
         return;
     }
-    // The walking keys read as pedals (player_controller.cpp update_driving): forward is the throttle, back
-    // brakes while rolling forward and reverses once stopped, left and right are the wheel, and the run key
-    // is the handbrake. The car's speed is the one the server last reported.
-    float Throttle = 0.f;
-    float Brake = 0.f;
-    float Steer = 0.f;
-    bool bHandbrake = false;
+    const bool bFirst = LastInputCar.Get() != Car;
+    LastInputCar = Car;
+    FIntent Intent;
     if (bDrivingOverride)
     {
-        Throttle = OverrideThrottle;
-        Brake = OverrideBrake;
-        Steer = OverrideSteer;
-        bHandbrake = bOverrideHandbrake;
+        Intent = { OverrideThrottle, OverrideBrake, OverrideSteer, bOverrideHandbrake };
     }
     else if (!bTyping)
     {
         const float Forward = (IsInputKeyDown(EKeys::W) ? 1.f : 0.f) - (IsInputKeyDown(EKeys::S) ? 1.f : 0.f);
-        Steer = (IsInputKeyDown(EKeys::D) ? 1.f : 0.f) - (IsInputKeyDown(EKeys::A) ? 1.f : 0.f);
-        bHandbrake = IsInputKeyDown(EKeys::LeftShift);
-        double PedalThrottle = 0.0;
-        double PedalBrake = 0.0;
-        Dynamics::Pedals(Forward, Car->GetForwardSpeed(), PedalThrottle, PedalBrake);
-        Throttle = static_cast<float>(PedalThrottle);
-        Brake = static_cast<float>(PedalBrake);
+        const float Steer = (IsInputKeyDown(EKeys::D) ? 1.f : 0.f) - (IsInputKeyDown(EKeys::A) ? 1.f : 0.f);
+        // Sample raw pad values so the driving dead zone is not stacked with global axis settings.
+        const auto Axis = [this](const FKey& Key) { return PlayerInput ? PlayerInput->GetRawKeyValue(Key) : 0.f; };
+        Intent = Resolve(Forward, Steer, Axis(EKeys::Gamepad_RightTriggerAxis), Axis(EKeys::Gamepad_LeftTriggerAxis),
+            Axis(EKeys::Gamepad_LeftX), Car->GetForwardSpeed(),
+            IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::Gamepad_RightShoulder));
     }
-
-    // Send on change, and resend while anything is held so the server's 0.4 s expiry never lapses.
+    const FIntent Last = bFirst ? FIntent{} : FIntent{ SentThrottle, SentBrake, SentSteer, bSentHandbrake };
     const double Now = FPlatformTime::Seconds();
-    const bool bChanged = bHandbrake != bSentHandbrake || FMath::Abs(Steer - SentSteer) > InputEpsilon
-        || FMath::Abs(Throttle - SentThrottle) > InputEpsilon || FMath::Abs(Brake - SentBrake) > InputEpsilon;
-    const bool bIdle = Throttle == 0.f && Brake == 0.f && Steer == 0.f && !bHandbrake;
-    const bool bKeepalive = !bIdle && Now - SentAt >= InputKeepaliveSeconds;
-    if (!bChanged && !bKeepalive)
-    {
-        return;
-    }
-    SentThrottle = Throttle;
-    SentBrake = Brake;
-    SentSteer = Steer;
-    bSentHandbrake = bHandbrake;
+    if (!ShouldSend(Intent, Last, Now - SentAt, bFirst, bConfirmDrivingNeutral)) { return; }
+    // One neutral repeat reduces the chance of a lost release on the unreliable RPC.
+    bConfirmDrivingNeutral = Intent.IsNeutral() && !Last.IsNeutral();
+    SentThrottle = Intent.Throttle;
+    SentBrake = Intent.Brake;
+    SentSteer = Intent.Steer;
+    bSentHandbrake = Intent.bHandbrake;
     SentAt = Now;
-    ServerSetVehicleInput(Throttle, Brake, Steer, bHandbrake);
+    ServerSetVehicleInput(Intent.Throttle, Intent.Brake, Intent.Steer, Intent.bHandbrake);
 }
 
 void AMarburgumPlayerController::ClientReceiveInteractionReceipt_Implementation(const FMarburgumInteractionReceipt& Receipt)

@@ -100,6 +100,8 @@ public:
      */
     /** Local: take a photograph with the camera in custody (ADR-081); the server decides what was in frame. */
     void RequestPhotograph();
+    void RequestGamepadPhotograph();
+    void RequestVehicleHorn();
 
     void SubmitTrade(const FGuid& OperationId, AMarburgumInteractable* Target, EMarburgumTradeAction Action, FName ItemId, int32 Quantity);
 
@@ -217,6 +219,9 @@ protected:
     UFUNCTION(Server, Unreliable)
     void ServerSetVehicleInput(float Throttle, float Brake, float Steer, bool bHandbrake);
 
+    UFUNCTION(Server, Unreliable)
+    void ServerVehicleHorn();
+
     UFUNCTION(Client, Reliable)
     void ClientReceiveVehicleResult(bool bOk, FName Action, FName Reason);
 
@@ -257,6 +262,8 @@ private:
     float SentSteer = 0.f;
     bool bSentHandbrake = false;
     double SentAt = -1000.0;
+    bool bConfirmDrivingNeutral = false;
+    TWeakObjectPtr<AMarburgumVehicle> LastInputCar;
 
     FGuid PendingOperationId;
     TWeakObjectPtr<AMarburgumInteractable> PendingTarget;

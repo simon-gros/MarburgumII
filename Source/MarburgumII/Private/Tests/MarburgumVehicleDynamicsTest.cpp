@@ -1,5 +1,6 @@
 #include "MarburgumVehicleContract.h"
 #include "MarburgumVehicleDynamics.h"
+#include "MarburgumImportedVehicleTuning.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -31,6 +32,28 @@ bool FMarburgumVehicleDynamicsTest::RunTest(const FString& Parameters)
     }
     TestNull(TEXT("Unknown definition"), FindDefinition(TEXT("tram")));
     TestNull(TEXT("Unknown seat"), FindSeat(Car, TEXT("roof")));
+
+    TestEqual(TEXT("Complete imported roster"), static_cast<int32>(UE_ARRAY_COUNT(ImportedVehicleTunings)), 20);
+    TSet<FName> ProfileIds;
+    for (const FImportedVehicleTuning& Profile : ImportedVehicleTunings)
+    {
+        const FName Id(Profile.Id);
+        TestFalse(TEXT("Unique imported car ID"), ProfileIds.Contains(Id));
+        ProfileIds.Add(Id);
+        TestTrue(TEXT("Profile lookup resolves its own key"), FindImportedVehicleTuning(Id) == &Profile);
+        const FVehicleDefinition Tuned = ApplyImportedVehicleTuning(Car, Profile);
+        TestTrue(TEXT("Imported profile leaves geometry and seats alone"),
+            WheelAttachCm(Tuned, 0).Equals(WheelAttachCm(Car, 0))
+            && CollisionHalfExtentCm(Tuned).Equals(CollisionHalfExtentCm(Car))
+            && Tuned.Mass == Car.Mass && Tuned.SeatCount == Car.SeatCount);
+        TestTrue(TEXT("Grip and braking remain positive"), Tuned.Grip > Tuned.WetGrip && Tuned.BrakeForce > 0);
+        const int32 Driven = Profile.bFrontWheelDrive ? 0 : 2;
+        const int32 Coasting = Profile.bFrontWheelDrive ? 2 : 0;
+        TestTrue(TEXT("Force goes to the profile's driven axle"),
+            Dynamics::LongitudinalForce(Tuned, Driven, 0, 0, 1, 0, false, 1, Step) >
+            Dynamics::LongitudinalForce(Tuned, Coasting, 0, 0, 1, 0, false, 1, Step));
+    }
+    TestTrue(TEXT("Legacy vehicles have no implicit profile"), FindImportedVehicleTuning(NAME_None) == nullptr);
 
     // Axes: Godot -z forward is Unreal +X; x right stays +Y; y up is +Z.
     TestTrue(TEXT("Forward maps to +X"), DirectionToUnreal(0.0, 0.0, -1.0).Equals(FVector(1, 0, 0)));

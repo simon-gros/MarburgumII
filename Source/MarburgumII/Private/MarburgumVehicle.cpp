@@ -1,4 +1,8 @@
 #include "MarburgumVehicle.h"
+#include "MarburgumImportedVehicleTuning.h"
+#include "MarburgumTrafficDriving.h"
+#include "MarburgumTrafficRoute.h"
+#include "Components/SplineComponent.h"
 
 #include "CollisionQueryParams.h"
 #include "Components/BoxComponent.h"
@@ -9,6 +13,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PhysicsVolume.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "MarburgumCharacter.h"
@@ -17,6 +22,12 @@
 #include "MarburgumNetworkContract.h"
 #include "MarburgumVehicleContract.h"
 #include "MarburgumVehicleDynamics.h"
+#include "MarburgumVehicleDamage.h"
+#include "MarburgumVehiclePartPresentation.h"
+#include "Kismet/GameplayStatics.h"
+#include "Particles/ParticleSystem.h"
+#include "Particles/ParticleSystemComponent.h"
+#include "Sound/SoundBase.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Net/UnrealNetwork.h"
@@ -26,6 +37,9 @@ using namespace MarburgumII::Vehicles;
 
 namespace
 {
+    constexpr uint8 SmokeEffectFlag = 1;
+    constexpr uint8 FireEffectFlag = 2;
+    constexpr uint8 WreckEffectFlag = 4;
     constexpr double Cm = CentimetresPerMetre;
     /** Newtons to Unreal's force unit (kg cm / s^2). */
     constexpr double NewtonsToUnreal = CentimetresPerMetre;
@@ -35,7 +49,7 @@ namespace
     constexpr double ExitProbeUpCm = 150.0;
     constexpr double ExitProbeDownCm = 300.0;
 
-    const TCHAR* const DoorSockets[WheelCount] = { TEXT("Door0"), TEXT("Door1"), TEXT("Door2"), TEXT("Door3") };
+    static_assert(WheelCount == static_cast<int32>(EMarburgumVehiclePart::Bonnet));
 
     void IgnoreRiders(const AActor& Vehicle, FCollisionQueryParams& Params)
     {
@@ -89,6 +103,15 @@ AMarburgumVehicle::AMarburgumVehicle()
         Door->SetCanEverAffectNavigation(false);
         Doors.Add(Door);
     }
+    for (int32 Index = WheelCount; Index < MarburgumII::VehicleParts::Count; ++Index)
+    {
+        UStaticMeshComponent* Panel = CreateDefaultSubobject<UStaticMeshComponent>(
+            FName(*FString::Printf(TEXT("Part_%s"), MarburgumII::VehicleParts::Sockets[Index])));
+        Panel->SetupAttachment(Shell);
+        Panel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Panel->SetCanEverAffectNavigation(false);
+        BodyPanels.Add(Panel);
+    }
 }
 
 void AMarburgumVehicle::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -96,11 +119,33 @@ void AMarburgumVehicle::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AMarburgumVehicle, Occupants);
     DOREPLIFETIME(AMarburgumVehicle, Motion);
+    DOREPLIFETIME(AMarburgumVehicle, DamageEffects);
+    DOREPLIFETIME(AMarburgumVehicle, MissingVehicleParts);
 }
 
 const FVehicleDefinition* AMarburgumVehicle::GetDefinition() const
 {
-    return FindDefinition(DefinitionId.ToString());
+    const FVehicleDefinition* Base = FindDefinition(DefinitionId.ToString());
+    FName TuningId = ImportedTuningId;
+    if (TuningId.IsNone() && GeneratedShell)
+    {
+        // Existing pilot placements predate ImportedTuningId; match only their known asset folders.
+        const FString Package = GeneratedShell->GetOutermost()->GetName();
+        if (Package.StartsWith(TEXT("/Game/Vehicles/Generated/VWGolfII/"))) { TuningId = TEXT("vw_golf_ii"); }
+        else if (Package.StartsWith(TEXT("/Game/Vehicles/Generated/MercedesW202/"))) { TuningId = TEXT("mercedes_w202"); }
+    }
+    if (!Base || TuningId.IsNone()) { return Base; }
+    if (CachedTuningBase != Base || CachedTuningId != TuningId)
+    {
+        CachedTuningBase = Base;
+        CachedTuningId = TuningId;
+        CachedTunedDefinition.Reset();
+        if (const FImportedVehicleTuning* Tuning = FindImportedVehicleTuning(TuningId))
+        {
+            CachedTunedDefinition = MakeUnique<FVehicleDefinition>(ApplyImportedVehicleTuning(*Base, *Tuning));
+        }
+    }
+    return CachedTunedDefinition ? CachedTunedDefinition.Get() : Base;
 }
 
 FText AMarburgumVehicle::GetDisplayName() const
@@ -130,29 +175,65 @@ void AMarburgumVehicle::ApplyDefinition()
     // The bodywork's origin is the ground under the middle of the axles; on unloaded springs the ground
     // is the suspension's length and a tyre below the mounts (vehicle.cpp build_views).
     Shell->SetRelativeLocation(LocalPointCm(0.0, WheelAttachY - Definition->SuspensionRestLength - Definition->WheelRadius, 0.0));
-    if (!Shell->GetStaticMesh())
+    if (GeneratedShell)
+    {
+        Shell->SetStaticMesh(GeneratedShell);
+    }
+    else if (!Shell->GetStaticMesh())
     {
         Shell->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *BodyMeshPath(Id), nullptr, LOAD_NoWarn | LOAD_Quiet));
     }
     for (int32 Index = 0; Index < WheelCount; ++Index)
     {
         Wheels[Index]->SetRelativeLocation(WheelAttachCm(*Definition, Index) - FVector(0.0, 0.0, Definition->SuspensionRestLength * Cm));
-        if (!Wheels[Index]->GetStaticMesh())
+        if (GeneratedShell && GeneratedWheels.IsValidIndex(Index) && GeneratedWheels[Index])
+        {
+            Wheels[Index]->SetStaticMesh(GeneratedWheels[Index]);
+        }
+        else if (!Wheels[Index]->GetStaticMesh())
         {
             Wheels[Index]->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *WheelMeshPath(Id, Index), nullptr, LOAD_NoWarn | LOAD_Quiet));
         }
-        // A door exists where the generated bodywork has a hinge socket for it (a lorry has only two).
-        const UStaticMesh* BodyMesh = Shell->GetStaticMesh();
-        const UStaticMeshSocket* Socket = BodyMesh ? BodyMesh->FindSocket(DoorSockets[Index]) : nullptr;
-        if (Socket)
+    }
+
+    using namespace MarburgumII::VehicleParts;
+    MountedVehicleParts = 0;
+    const UStaticMesh* BodyMesh = Shell->GetStaticMesh();
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const auto Part = static_cast<EMarburgumVehiclePart>(Index);
+        const UStaticMeshSocket* Socket = BodyMesh ? BodyMesh->FindSocket(Sockets[Index]) : nullptr;
+        const bool bDoor = Index < WheelCount;
+        UStaticMeshComponent* MeshComponent = bDoor ? Doors[Index].Get() : BodyPanels[Index - WheelCount].Get();
+        USceneComponent* Mount = bDoor ? DoorHinges[Index].Get() : static_cast<USceneComponent*>(MeshComponent);
+        const TObjectPtr<UStaticMesh>* AuthoredMesh = GeneratedParts.Find(Part);
+        UStaticMesh* Mesh = AuthoredMesh ? AuthoredMesh->Get() : nullptr;
+        if (Socket && bDoor && !Mesh && !GeneratedShell)
         {
-            DoorHinges[Index]->SetRelativeLocation(Socket->RelativeLocation);
-            if (!Doors[Index]->GetStaticMesh())
-            {
-                Doors[Index]->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *DoorMeshPath(Id, Index), nullptr, LOAD_NoWarn | LOAD_Quiet));
-            }
+            // Legacy stock doors keep their original socket semantics and mesh path.
+            Mesh = LoadObject<UStaticMesh>(nullptr, *DoorMeshPath(Id, Index), nullptr, LOAD_NoWarn | LOAD_Quiet);
         }
-        Doors[Index]->SetVisibility(Socket != nullptr);
+        MeshComponent->SetStaticMesh(Socket ? Mesh : nullptr);
+        if (Socket && Mesh)
+        {
+            const FQuat Rest = AuthoredMesh && *AuthoredMesh ? Socket->RelativeRotation.Quaternion() : FQuat::Identity;
+            const FVector Scale = AuthoredMesh && *AuthoredMesh ? Socket->RelativeScale : FVector::OneVector;
+            Mount->SetRelativeTransform(FTransform(Rest, Socket->RelativeLocation, Scale));
+            if (bDoor) { RestDoorRotation[Index] = Rest; }
+            MountedVehicleParts |= Bit(Part);
+        }
+    }
+    OnRep_MissingVehicleParts();
+}
+
+void AMarburgumVehicle::OnRep_MissingVehicleParts()
+{
+    using namespace MarburgumII::VehicleParts;
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const auto Part = static_cast<EMarburgumVehiclePart>(Index);
+        UStaticMeshComponent* Mesh = Index < WheelCount ? Doors[Index].Get() : BodyPanels[Index - WheelCount].Get();
+        Mesh->SetVisibility(ShouldShow(Mesh->GetStaticMesh() != nullptr, (MountedVehicleParts & Bit(Part)) != 0, MissingVehicleParts, Part));
     }
 }
 
@@ -205,6 +286,7 @@ void AMarburgumVehicle::Tick(float DeltaSeconds)
     if (HasAuthority())
     {
         PruneOccupantsAuthority();
+        StepTrafficAuthority();
         StepPhysicsAuthority(DeltaSeconds);
     }
     else
@@ -215,6 +297,7 @@ void AMarburgumVehicle::Tick(float DeltaSeconds)
     {
         UpdateWheels(DeltaSeconds);
         AnimateDoors(DeltaSeconds);
+        UpdateVehiclePresentation(DeltaSeconds);
     }
 }
 
@@ -228,6 +311,57 @@ bool AMarburgumVehicle::IsNetRelevantFor(const AActor* RealViewer, const AActor*
         return true;
     }
     return Super::IsNetRelevantFor(RealViewer, ViewTarget, SrcLocation);
+}
+
+struct AMarburgumVehicle::FDamageRuntime
+{
+    MarburgumII::VehicleDamage::FState State;
+#if WITH_DEV_AUTOMATION_TESTS
+    double SmokeTestStart = -1.0;
+#endif
+};
+
+#if WITH_DEV_AUTOMATION_TESTS
+int32 AMarburgumVehicle::GetDamageSmokeTestStage() const
+{
+    if (DamageEffects & WreckEffectFlag) return ActiveDamageEmitter ? 3 : 4;
+    if (!ActiveDamageEmitter) return 0;
+    return (DamageEffects & FireEffectFlag) ? 2 : 1;
+}
+#endif
+
+void AMarburgumVehicle::OnRep_DamageEffects()
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    if (ActiveDamageEmitter)
+    {
+        ActiveDamageEmitter->DestroyComponent();
+        ActiveDamageEmitter = nullptr;
+    }
+    const TCHAR* Asset = (DamageEffects & FireEffectFlag) ? TEXT("/Game/StarterContent/Particles/P_Fire.P_Fire")
+        : (DamageEffects & SmokeEffectFlag) ? TEXT("/Game/StarterContent/Particles/P_Smoke.P_Smoke") : nullptr;
+    if (!Asset) return;
+    if (UParticleSystem* Effect = LoadObject<UParticleSystem>(nullptr, Asset))
+    {
+        const FVehicleDefinition* Def = GetDefinition();
+        const FVector Bonnet(Def ? Def->BodyLength * 32.0 : 120.0, 0.0, 42.0);
+        ActiveDamageEmitter = UGameplayStatics::SpawnEmitterAttached(Effect, Body, NAME_None, Bonnet,
+            FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, false);
+    }
+}
+
+void AMarburgumVehicle::MulticastVehicleBlast_Implementation()
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    const FVector Origin = GetActorLocation();
+    UParticleSystem* Effect = LoadObject<UParticleSystem>(nullptr, TEXT("/Game/StarterContent/Particles/P_Explosion.P_Explosion"));
+    const bool bEmitter = Effect && UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), Effect, Origin) != nullptr;
+    USoundBase* Sound = LoadObject<USoundBase>(nullptr, TEXT("/Game/StarterContent/Audio/Explosion_Cue.Explosion_Cue"));
+    if (Sound) UGameplayStatics::PlaySoundAtLocation(this, Sound, Origin);
+#if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(), TEXT("MB2VehicleFireObserve")))
+        UE_LOG(LogMarburgumNet, Display, TEXT("MB2FIRE event=blast emitter=%d sound_requested=%d"), bEmitter ? 1 : 0, Sound ? 1 : 0);
+#endif
 }
 
 // ---- Server simulation ----
@@ -261,15 +395,81 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
     const FVector Right = Transform.GetUnitAxis(EAxis::Y);
     const FVector Up = Transform.GetUnitAxis(EAxis::Z);
 
+    namespace Damage = MarburgumII::VehicleDamage;
+    const auto Random = [](int32 Min, int32 Max) { return FMath::RandRange(Min, Max); };
+    if (!DamageRuntime) DamageRuntime = MakeShared<FDamageRuntime>();
+    auto& DamageState = DamageRuntime->State;
+#if WITH_DEV_AUTOMATION_TESTS
+    static const FName TestVehicle = [] { FString Name; FParse::Value(FCommandLine::Get(), TEXT("MB2VehicleFireFixture="), Name); return FName(*Name); }();
+    if (!TestVehicle.IsNone() && VehicleId == TestVehicle && GetNetMode() == NM_DedicatedServer)
+    {
+        const AGameStateBase* GameState = GetWorld()->GetGameState();
+        double& Start = DamageRuntime->SmokeTestStart;
+        if (Start < 0.0 && GameState && GameState->PlayerArray.Num() >= 2) Start = Now;
+        if (Start >= 0.0 && !DamageState.bWrecked)
+        {
+            const double Elapsed = Now - Start;
+            using namespace MarburgumII::VehicleCondition;
+            const double Target = Elapsed >= 40.0 ? FireBelowHealth - 1.0 : Elapsed >= 14.0 ? SmokeBelowHealth - 1.0 : MaxHealth;
+            DamageState.Health = FMath::Min(DamageState.Health, Target);
+        }
+    }
+#endif
+    // Feed the vehicle's existing impact gate into the original damage rules.
+    // This does not claim the old authority's contact reconstruction for shallow impacts.
     // A crash: the body's velocity jumped further than the wheels can move it.
+    bool bPartsChanged = false;
     ImpactQuiet = FMath::Max(0.0, ImpactQuiet - DeltaSeconds);
     if (bHasLastVelocity && ImpactQuiet <= 0.0 && Motion.WheelsInWater == 0
         && IsImpact(FVector::Distance(Velocity, LastVelocity) / Cm))
     {
+        Damage::FBody DamageBody;
+        DamageBody.MassKg = Definition->Mass;
+        DamageBody.HalfLengthCm = Definition->BodyLength * 50.0;
+        DamageBody.HalfWidthCm = Definition->BodyWidth * 50.0;
+        DamageBody.bRearDoors = Definition->SeatCount > 2;
+        Damage::FCrash Crash;
+        Crash.DeltaVelocityLocalCmPerSecond = Transform.InverseTransformVectorNoScale(Velocity - LastVelocity);
+        Crash.Who = GetOccupant(GetDriverSeatId()) ? Damage::EWho::Player : Damage::EWho::Npc;
+        bPartsChanged = Damage::ApplyCrash(DamageState, DamageBody, Crash, Now, Random).bPartsChanged;
         ++Motion.ImpactCount;
         ImpactQuiet = ImpactQuietSeconds;
         UE_LOG(LogMarburgumNet, Log, TEXT("%s role=server event=impact vehicle=%s count=%d speed_change=%.2f"), LogPrefix,
             *VehicleId.ToString(), Motion.ImpactCount, FVector::Distance(Velocity, LastVelocity) / Cm);
+    }
+    const bool bUpsideDown = Up.Z < -0.5 && Velocity.SizeSquared() < FMath::Square(Damage::FlippedMaxSpeedCmPerSecond);
+    const Damage::FStep FireStep = Damage::Step(DamageState, DeltaSeconds, bUpsideDown, Random);
+    if (bPartsChanged || FireStep.bExploded)
+    {
+        const uint16 NewMissing = MarburgumII::VehicleParts::MissingMask(DamageState.Parts);
+        if (NewMissing != MissingVehicleParts)
+        {
+            MissingVehicleParts = NewMissing;
+            OnRep_MissingVehicleParts();
+            ForceNetUpdate();
+        }
+    }
+    const uint8 Effects = (DamageState.bWrecked ? WreckEffectFlag : 0)
+        | (DamageState.IsBurning() ? FireEffectFlag :
+            !DamageState.bWrecked && DamageState.Health < MarburgumII::VehicleCondition::SmokeBelowHealth ? SmokeEffectFlag : 0);
+    if (DamageEffects != Effects)
+    {
+        DamageEffects = Effects;
+#if WITH_DEV_AUTOMATION_TESTS
+        if (VehicleId == TestVehicle)
+            UE_LOG(LogMarburgumNet, Display, TEXT("MB2FIRE event=authority flags=%u health=%.1f blast=%d"),
+                static_cast<uint32>(Effects), DamageState.Health, FireStep.bExploded ? 1 : 0);
+#endif
+        OnRep_DamageEffects();
+        ForceNetUpdate();
+    }
+    if (FireStep.bExploded)
+    {
+        Throttle = 0.0f;
+        Brake = 1.0f;
+        Steer = 0.0f;
+        bInputLive = false;
+        MulticastVehicleBlast();
     }
     LastVelocity = Velocity;
     bHasLastVelocity = true;
@@ -390,6 +590,13 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
     Motion.SteerAngle = static_cast<float>(SteerAngle);
     Motion.WheelsOnGround = static_cast<uint8>(OnGround);
     Motion.WheelsInWater = static_cast<uint8>(InWater);
+    UpdateSignalsAuthority(GetOccupant(GetDriverSeatId()) != nullptr || bTrafficControlling,
+        ForwardSpeed, DamageState.Parts.BrokenLights);
+}
+
+bool AMarburgumVehicle::IsVehicleWrecked() const
+{
+    return (DamageEffects & WreckEffectFlag) != 0;
 }
 
 bool AMarburgumVehicle::IsInWater(const FVector& Point, float& OutSurfaceZ) const
@@ -411,7 +618,7 @@ bool AMarburgumVehicle::IsInWater(const FVector& Point, float& OutSurfaceZ) cons
 
 bool AMarburgumVehicle::SetDriverInputAuthority(const APlayerState* Who, float InThrottle, float InBrake, float InSteer, bool bInHandbrake)
 {
-    if (!HasAuthority() || !IsDriver(Who) || !FMath::IsFinite(InThrottle) || !FMath::IsFinite(InBrake) || !FMath::IsFinite(InSteer))
+    if (!HasAuthority() || (DamageEffects & WreckEffectFlag) || !IsDriver(Who) || !FMath::IsFinite(InThrottle) || !FMath::IsFinite(InBrake) || !FMath::IsFinite(InSteer))
     {
         return false;
     }
@@ -423,6 +630,122 @@ bool AMarburgumVehicle::SetDriverInputAuthority(const APlayerState* Who, float I
     InputAt = GetWorld()->GetTimeSeconds();
     bInputLive = true;
     return true;
+}
+
+void AMarburgumVehicle::StepTrafficAuthority()
+{
+    using namespace MarburgumII::TrafficDriving;
+    if (!TrafficRoute && !bTrafficControlling) { return; }
+    if (GetOccupant(GetDriverSeatId()))
+    {
+        // Seat entry already clears the preceding inputs. Never overwrite human input here.
+        bTrafficControlling = false;
+        NextTrafficUpdateAt = 0.0;
+        return;
+    }
+
+    const double Now = GetWorld()->GetTimeSeconds();
+    const auto SetIntent = [&](FPedals Input, double Steering = 0.0)
+    {
+        Throttle = Input.Throttle;
+        Brake = Input.Brake;
+        Steer = static_cast<float>(FMath::Clamp(Steering, -1.0, 1.0));
+        bHandbrake = false;
+        InputAt = Now;
+        bInputLive = true;
+    };
+    const USplineComponent* Lane = IsValid(TrafficRoute) ? TrafficRoute->Lane.Get() : nullptr;
+    if (!IsValid(Lane) || (DamageEffects & WreckEffectFlag))
+    {
+        if (bTrafficControlling) { SetIntent({}); }
+        bTrafficControlling = false;
+        NextTrafficUpdateAt = 0.0;
+        return;
+    }
+    if (Now < NextTrafficUpdateAt) { return; }
+    NextTrafficUpdateAt = Now + 0.1;
+    bTrafficControlling = true;
+
+    const FVehicleDefinition* Definition = GetDefinition();
+    const double Length = Lane->GetSplineLength();
+    if (!Definition || Length < 4.0 * Cm || Lane->GetNumberOfSplinePoints() < 2) { SetIntent({}); return; }
+    const auto& Profile = Profiles[FMath::Clamp(static_cast<int32>(TrafficProfile), 0, static_cast<int32>(UE_ARRAY_COUNT(Profiles)) - 1)];
+    const FVector Origin = Body->GetComponentLocation();
+    const double Along = Lane->GetDistanceAlongSplineAtLocation(Origin, ESplineCoordinateSpace::World);
+    const auto RouteDistance = [Length, Lane](double Distance)
+    {
+        return static_cast<float>(Lane->IsClosedLoop() ? FMath::Fmod(Distance, Length) : FMath::Min(Distance, Length));
+    };
+    const auto Point = [Lane, &RouteDistance](double Distance)
+    {
+        return Lane->GetLocationAtDistanceAlongSpline(RouteDistance(Distance), ESplineCoordinateSpace::World);
+    };
+    const auto Direction = [Lane, &RouteDistance](double Distance)
+    {
+        return Lane->GetDirectionAtDistanceAlongSpline(RouteDistance(Distance), ESplineCoordinateSpace::World).GetSafeNormal2D();
+    };
+    const FVector Forward = Body->GetForwardVector().GetSafeNormal2D();
+    if (FVector::Dist2D(Origin, Point(Along)) > 3.5 * Cm || FVector::DotProduct(Forward, Direction(Along)) < 0.1)
+    {
+        // Do not reverse, U-turn, or accelerate onto an adjacent lane.
+        SetIntent({});
+        return;
+    }
+    const double Speed = FVector::DotProduct(Body->GetPhysicsLinearVelocity(), Forward) / Cm;
+    const FMarburgumWeather* Weather = AMarburgumGameState::WeatherOf(GetWorld());
+    const bool bKnown = Weather && Weather->bKnown;
+    const FWeatherScale Conditions = WeatherScale(bKnown ? Weather->Wetness : 0.0,
+        bKnown ? Weather->SnowDepthM : 0.0, bKnown ? Weather->Fog : 0.0);
+    const double Reaction = Profile.ReactionSeconds;
+    const double Decel = FMath::Min(Profile.ComfortableBrake, Definition->BrakeForce / FMath::Max(1.0, Definition->Mass) * 0.65)
+        * Conditions.Brake;
+    if (!FMath::IsFinite(Speed) || Speed < -1.0 || Decel < 0.1) { SetIntent({}); return; }
+    const double Ahead = FMath::Clamp(FMath::Square(Speed) / (2.0 * Decel) + FMath::Abs(Speed) * Reaction + 8.0, 12.0, 65.0);
+    double TargetSpeed = FMath::Clamp(TrafficRoute->SpeedLimit, 1.0, Profile.CruiseSpeed) * Conditions.Speed;
+    const double Remaining = (Length - Along) / Cm;
+    if (!Lane->IsClosedLoop())
+    {
+        TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, Remaining - Definition->BodyLength * 0.5 - 1.0, Decel, Reaction));
+    }
+    constexpr double SampleStep = 4.0;
+    const double RouteAhead = Lane->IsClosedLoop() ? Ahead : FMath::Min(Ahead, Remaining);
+    for (double Offset = 0.0; Offset < RouteAhead; Offset += SampleStep)
+    {
+        const FVector In = Direction(Along + Offset * Cm);
+        const FVector Out = Direction(Along + FMath::Min(RouteAhead, Offset + SampleStep * 2.0) * Cm);
+        if (In.IsNearlyZero() || Out.IsNearlyZero()) { continue; }
+        const double Angle = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(In, Out), -1.0, 1.0)));
+        TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(CornerSpeed(Profile, Angle) * Conditions.Speed, Offset, Decel, Reaction));
+    }
+
+    // Scan the lane in short segments rather than casting a straight chord across corners.
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(MB2TrafficObstruction), false);
+    IgnoreRiders(*this, Query);
+    const FCollisionObjectQueryParams Objects(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic)
+        | ECC_TO_BITFIELD(ECC_Pawn) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Vehicle));
+    const FCollisionShape Probe = FCollisionShape::MakeBox(FVector(20.0, Definition->BodyWidth * 50.0, 30.0));
+    const FVector Raise(0, 0, 70.0); // Route spline is authored at road surface.
+    const double Front = Definition->BodyLength * 0.5;
+    bool bEmergencyStop = false;
+    for (double Offset = FMath::Min(Front, RouteAhead); Offset < RouteAhead; Offset += SampleStep)
+    {
+        const FVector RouteStart = Point(Along + Offset * Cm);
+        const FVector Start = (Offset <= Front ? FVector(Origin.X, Origin.Y, RouteStart.Z) + Forward * Front * Cm : RouteStart) + Raise;
+        const FVector End = Point(Along + FMath::Min(RouteAhead, Offset + SampleStep) * Cm) + Raise;
+        FHitResult Hit;
+        const FQuat Facing = (End - Start).GetSafeNormal2D().Rotation().Quaternion();
+        if (GetWorld()->SweepSingleByObjectType(Hit, Start, End, Facing, Objects, Probe, Query))
+        {
+            const double Gap = FMath::Max(0.0, Offset - Front + Hit.Distance / Cm);
+            TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, Gap - Profile.StopClearance, Decel, Reaction));
+            bEmergencyStop = Gap <= Profile.StopClearance || FMath::Square(Speed) > 2.0 * Decel * FMath::Max(0.0, Gap - Profile.StopClearance);
+            break;
+        }
+    }
+    const FVector Aim = Point(Along + FMath::Clamp(4.0 + FMath::Abs(Speed) * 0.4, 4.0, 10.0) * Cm);
+    const FVector LocalAim = Body->GetComponentTransform().InverseTransformPositionNoScale(Aim);
+    const double HeadingDegrees = FMath::RadiansToDegrees(FMath::Atan2(LocalAim.Y, LocalAim.X));
+    SetIntent(Pedals(Speed, TargetSpeed, bEmergencyStop), HeadingDegrees / FMath::Max(1.0, Definition->SteeringAngle));
 }
 
 // ---- Seats ----
@@ -484,6 +807,7 @@ FName AMarburgumVehicle::FindReachableSeat(const FVector& Location) const
     {
         return NAME_None;
     }
+    if (DamageEffects & WreckEffectFlag) return NAME_None;
     const double Range = Definition->EnterRange * Cm;
     FName Best = NAME_None;
     double BestDistance = TNumericLimits<double>::Max();
@@ -520,6 +844,10 @@ bool AMarburgumVehicle::TryEnterAuthority(AMarburgumCharacter& Who, FName SeatId
     if (!HasAuthority() || !Definition || !State)
     {
         OutReason = TEXT("no_vehicle");
+    }
+    else if (DamageEffects & WreckEffectFlag)
+    {
+        OutReason = TEXT("wrecked");
     }
     else if (!Who.CanEnterVehicle())
     {
@@ -840,7 +1168,8 @@ void AMarburgumVehicle::AnimateDoors(float DeltaSeconds)
         {
             // Hinged on the forward edge: a left door's rear edge swings out to the left, a right door's to the right.
             const float Sign = Door % 2 == 0 ? 1.f : -1.f;
-            DoorHinges[Door]->SetRelativeRotation(FRotator(0.f, Sign * FMath::RadiansToDegrees(DoorAngle[Door]), 0.f));
+            const FQuat Swing(FVector::UpVector, Sign * DoorAngle[Door]);
+            DoorHinges[Door]->SetRelativeRotation(RestDoorRotation[Door] * Swing);
         }
     }
 }

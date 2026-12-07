@@ -1,0 +1,9 @@
+# Vehicle platform: presentation and weather
+
+Moving traffic and player-driven cars share the server’s lamp state. Headlights and tail lights come on in low light, heavy precipitation or fog. Service-brake and reversing lamps work during the day; crash damage can disable the individual corners. Parked cars do not light up just because their physics applies a holding brake. The local light components are created on demand, have no dynamic shadows, and fade/cull at range. Imported shells can override the default positions with `HeadlightL/R`, `TailLightL/R` and `ReverseLightL/R` sockets. This supplies local illumination, not emissive lens materials or turn signals.
+
+Assign a spatially attenuated, looped original or licensed sound to `EngineLoopSound`. It follows approximate road speed and throttle load and stops when the car is parked or wrecked. Assign an attenuated one-shot to `HornSound`: H or left-stick click while driving. The server verifies the driver and rate-limits the horn before multicasting it. Nothing is audible until suitable assets are assigned. No GTA audio, data tables, code or meshes are required.
+
+Traffic on authored routes now lowers its cruise and turning speeds in poor visibility and uses more conservative braking distances in rain or snow. Lent is unchanged: no traffic routes are automatically added.
+
+Next validation: check the Golf and W202 lamp placement in Lent at noon and dusk, check driver/passenger replication and crash damage, and test a route in dry and wet conditions. Future separately scoped work: authored routes and junction priorities before ambient spawning; validated part and sound assets per model; persistence/ownership only with a save and gameplay design. Do not copy exact transmission numbers or bolt on fuel, police systems or customization before a gameplay need is established.

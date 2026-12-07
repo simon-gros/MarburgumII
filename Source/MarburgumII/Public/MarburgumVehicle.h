@@ -2,12 +2,19 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "MarburgumVehicleContract.h"
+#include "MarburgumVehicleParts.h"
 #include "MarburgumVehicle.generated.h"
 
 class AMarburgumCharacter;
+class AMarburgumTrafficRoute;
 class APhysicsVolume;
 class APlayerState;
 class UBoxComponent;
+class UAudioComponent;
+class ULocalLightComponent;
+class USoundBase;
+class UStaticMesh;
 class UStaticMeshComponent;
 
 namespace MarburgumII::Vehicles
@@ -15,6 +22,15 @@ namespace MarburgumII::Vehicles
     struct FVehicleDefinition;
     struct FSeatDefinition;
 }
+
+UENUM(BlueprintType)
+enum class EMarburgumTrafficProfile : uint8
+{
+    Everyday,
+    Agile,
+    Cautious,
+    Heavy
+};
 
 /** Who sits where. Replicated to everyone: a car's occupants are visible in the street. */
 USTRUCT()
@@ -58,6 +74,12 @@ struct FMarburgumVehicleMotion
     /** Crashes this car has had; a client hears one when this goes up (presentation only). */
     UPROPERTY()
     int32 ImpactCount = 0;
+
+    UPROPERTY()
+    uint8 Signals = 0;
+
+    UPROPERTY()
+    uint8 EngineLoad = 0;
 };
 
 /**
@@ -97,12 +119,47 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Marburgum|Vehicle")
     FName DefinitionId = TEXT("city_hatchback_a");
 
+    /** Generated visual shell, in the same ground-centred chassis frame as the stock shell. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Marburgum|Vehicle|Appearance")
+    TObjectPtr<UStaticMesh> GeneratedShell;
+
+    /** Model ID from the imported vehicle roster; None leaves legacy cars untouched. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Marburgum|Vehicle|Handling")
+    FName ImportedTuningId;
+
+    /** Opt-in server AI: leave unset for parked and mission cars. Human drivers take priority. */
+    UPROPERTY(EditInstanceOnly, Category = "Marburgum|Vehicle|Traffic")
+    TObjectPtr<AMarburgumTrafficRoute> TrafficRoute;
+
+    UPROPERTY(EditInstanceOnly, Category = "Marburgum|Vehicle|Traffic")
+    EMarburgumTrafficProfile TrafficProfile = EMarburgumTrafficProfile::Everyday;
+
+    /** Hub-centred meshes, in order: front left, front right, rear left, rear right. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Marburgum|Vehicle|Appearance")
+    TArray<TObjectPtr<UStaticMesh>> GeneratedWheels;
+
+    /** Optional separate meshes; only shown when the shell supplies the matching part socket. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Marburgum|Vehicle|Appearance")
+    TMap<EMarburgumVehiclePart, TObjectPtr<UStaticMesh>> GeneratedParts;
+
+    /** Optional original/licensed spatial engine loop (configure attenuation on the asset). */
+    UPROPERTY(EditAnywhere, Category = "Marburgum|Vehicle|Audio")
+    TObjectPtr<USoundBase> EngineLoopSound;
+
+    UPROPERTY(EditAnywhere, Category = "Marburgum|Vehicle|Audio")
+    TObjectPtr<USoundBase> HornSound;
+
+    bool TryHornAuthority(const APlayerState* Driver);
+
     /** Stable world id, as the original's vehicle_instances.json named it. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Marburgum|Vehicle")
     FName VehicleId;
 
     const MarburgumII::Vehicles::FVehicleDefinition* GetDefinition() const;
     FText GetDisplayName() const;
+#if WITH_DEV_AUTOMATION_TESTS
+    int32 GetDamageSmokeTestStage() const;
+#endif
 
     // ---- Seats ----
 
@@ -153,6 +210,52 @@ protected:
     void OnRep_Occupants();
 
 private:
+    void StepTrafficAuthority();
+    bool IsVehicleWrecked() const;
+    void UpdateSignalsAuthority(bool bActive, double ForwardSpeed, uint8 BrokenLamps);
+    void UpdateVehiclePresentation(float DeltaSeconds);
+    void SetVehicleLamp(int32 Index, float Intensity);
+
+    UFUNCTION(NetMulticast, Unreliable)
+    void MulticastHorn();
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<ULocalLightComponent>> VehicleLamps;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UAudioComponent> EngineLoop;
+
+    double LastHornAt = -1000.0;
+    double NextSignalSkyAt = 0.0;
+    double NextEngineAudioUpdate = 0.0;
+    bool bVehicleDark = false;
+    uint8 PresentedSignals = 0;
+    float PresentedEnginePitch = 0.9f;
+    bool bTrafficControlling = false;
+    double NextTrafficUpdateAt = 0.0;
+
+    mutable FName CachedTuningId;
+    mutable const MarburgumII::Vehicles::FVehicleDefinition* CachedTuningBase = nullptr;
+    mutable TUniquePtr<MarburgumII::Vehicles::FVehicleDefinition> CachedTunedDefinition;
+
+    UFUNCTION()
+    void OnRep_DamageEffects();
+    UFUNCTION(NetMulticast, Unreliable)
+    void MulticastVehicleBlast();
+    struct FDamageRuntime;
+    TSharedPtr<FDamageRuntime> DamageRuntime;
+    UPROPERTY(ReplicatedUsing=OnRep_DamageEffects)
+    uint8 DamageEffects = 0;
+
+    UPROPERTY(ReplicatedUsing=OnRep_MissingVehicleParts)
+    uint16 MissingVehicleParts = 0;
+
+    UFUNCTION()
+    void OnRep_MissingVehicleParts();
+
+    uint16 MountedVehicleParts = 0;
+    UPROPERTY(Transient)
+    TObjectPtr<class UParticleSystemComponent> ActiveDamageEmitter;
     void ApplyDefinition();
     void StepPhysicsAuthority(float DeltaSeconds);
     void FollowServerMotion(float DeltaSeconds);
@@ -178,6 +281,11 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Marburgum|Vehicle")
     TArray<TObjectPtr<UStaticMeshComponent>> Doors;
+
+    UPROPERTY(VisibleAnywhere, Category = "Marburgum|Vehicle")
+    TArray<TObjectPtr<UStaticMeshComponent>> BodyPanels;
+
+    FQuat RestDoorRotation[MarburgumII::Vehicles::WheelCount] = {FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity};
 
     UPROPERTY(ReplicatedUsing = OnRep_Occupants)
     TArray<FMarburgumVehicleOccupant> Occupants;
