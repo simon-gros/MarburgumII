@@ -1247,7 +1247,7 @@ namespace MarburgumVehicleContent
 
     /** Clear, level, dry ground for a car of this definition at Location facing Yaw; the ground height out. */
     bool IsGoodSpot(UWorld& World, const MarburgumII::Vehicles::FVehicleDefinition& Definition, const FVector& Location, double Yaw,
-        double& OutGroundZ, FString& OutWhy, bool bRequireAsphalt = true)
+        double& OutGroundZ, FString& OutWhy, bool bRequireAsphalt = true, const FString* AuditSource = nullptr)
     {
         using namespace MarburgumII::Vehicles;
         const FQuat Rotation(FRotator(0.0, Yaw, 0.0));
@@ -1261,6 +1261,7 @@ namespace MarburgumVehicleContent
         }
         double Low = TNumericLimits<double>::Max();
         double High = -TNumericLimits<double>::Max();
+        FHitResult WheelHits[WheelCount];
         for (int32 Wheel = 0; Wheel < WheelCount; ++Wheel)
         {
             const FVector Mount = WheelAttachCm(Definition, Wheel);
@@ -1295,6 +1296,7 @@ namespace MarburgumVehicleContent
                 OutWhy = TEXT("slope");
                 return false;
             }
+            if (AuditSource) WheelHits[Wheel] = Hit;
             Low = FMath::Min(Low, Hit.ImpactPoint.Z);
             High = FMath::Max(High, Hit.ImpactPoint.Z);
         }
@@ -1302,6 +1304,15 @@ namespace MarburgumVehicleContent
         if (High - Low > 5.0)
         {
             OutWhy = TEXT("uneven");
+            if (AuditSource)
+            {
+                for (int32 I = 0; I < WheelCount; ++I)
+                {
+                    const FHitResult& Hit = WheelHits[I];
+                    UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK audit_wheel source=%s wheel=%d dz=%.2f spread=%.2f actor=%s component=%s"),
+                        **AuditSource, I, Hit.ImpactPoint.Z - Low, High - Low, *GetNameSafe(Hit.GetActor()), *GetNameSafe(Hit.GetComponent()));
+                }
+            }
             return false;
         }
         OutGroundZ = High;
@@ -1324,16 +1335,108 @@ namespace MarburgumVehicleContent
             if (FVector::Dist2D(It->GetActorLocation(), Location) < Half.X + 300.0)
             {
                 OutWhy = TEXT("start");
+                if (AuditSource)
+                    UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK audit_start source=%s tag=%s distance_cm=%.2f gate_cm=%.2f"),
+                        **AuditSource, *It->PlayerStartTag.ToString(), FVector::Dist2D(It->GetActorLocation(), Location), Half.X + 300.0);
                 return false;
             }
         }
         return true;
     }
 
-    // Validate original parking coordinates and author a single drivable generated-model pilot.
-    bool LegacyParking(bool bApply, bool bSedan, bool bResite = false, bool bBatchProbe = false, const FString& BatchSource = FString(), bool bBatchVerify = false)
+    // Investigative only: a kinematic bicycle path starting at the exact parked pose, with
+    // four tyre contact samples and an inflated full-body sweep on each 25 cm segment.
+    void AuditSteeredLegacyRoute(UWorld& World, const FString& Source, const MarburgumII::Vehicles::FVehicleDefinition& Def,
+        const FTransform& Spawn, double GroundZ, const FCollisionQueryParams& SurfaceQuery)
     {
         using namespace MarburgumII::Vehicles;
+        constexpr double StepCm = 25.0;
+        constexpr int32 Steps = 44;
+        constexpr int32 OneMetre = 4;
+        const double Axle = Def.Wheelbase * 50.0;
+        const FCollisionQueryParams BodyQuery(SCENE_QUERY_STAT(MB2LegacySteeredBody), true);
+        FCollisionObjectQueryParams Objects;
+        Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+        Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+        Objects.AddObjectTypesToQuery(ECC_PhysicsBody);
+        for (const double Steer : {-12.0, -8.0, -4.0, 0.0, 4.0, 8.0, 12.0})
+        {
+            for (const int32 TurnSteps : {4, 8, 12})
+            {
+                if (Steer == 0.0 && TurnSteps != 4) continue;
+                double Yaw = FMath::DegreesToRadians(Spawn.Rotator().Yaw);
+                FVector Previous = Spawn.GetLocation();
+                Previous.Z = GroundZ;
+                FVector Rear = Previous - Spawn.GetUnitAxis(EAxis::X) * Axle;
+                double Heights[Steps + 1][WheelCount] = {};
+                const TCHAR* Rejected = TEXT("none");
+                int32 Station = 0;
+                double Measurement = 0.0;
+                FString Obstacle;
+                FVector Current = Previous;
+                for (int32 I = 0; I <= Steps; ++I)
+                {
+                    Station = I;
+                    const double Turn = I > 0 && I <= TurnSteps
+                        ? StepCm * FMath::Tan(FMath::DegreesToRadians(Steer)) / (2.0 * Axle) : 0.0;
+                    if (I > 0) Rear += FVector(FMath::Cos(Yaw + Turn * 0.5), FMath::Sin(Yaw + Turn * 0.5), 0.0) * StepCm;
+                    Yaw += Turn;
+                    const FQuat Rotation(FVector::UpVector, Yaw);
+                    Current = Rear + Rotation.RotateVector(FVector(Axle, 0.0, 0.0));
+                    for (int32 W = 0; W < WheelCount; ++W)
+                    {
+                        FVector Mount = WheelAttachCm(Def, W);
+                        Mount.Z = 0.0;
+                        FVector Sample = Current + Rotation.RotateVector(Mount);
+                        Sample.Z = I > 0 ? Heights[I - 1][W] : GroundZ;
+                        FHitResult Hit;
+                        if (!World.LineTraceSingleByChannel(Hit, Sample + FVector(0,0,85), Sample - FVector(0,0,120), ECC_Visibility, SurfaceQuery))
+                        { Rejected = TEXT("no_ground"); break; }
+                        if (Hit.ImpactNormal.Z < 0.965) { Rejected = TEXT("slope"); Measurement = Hit.ImpactNormal.Z; break; }
+                        Heights[I][W] = Hit.ImpactPoint.Z;
+                        if (I > 0)
+                        {
+                            const double Jump = FMath::Max(FMath::Abs(Heights[I][W] - Heights[I-1][W]),
+                                FMath::Abs(Heights[I][W] - Heights[FMath::Max(0, I-OneMetre)][W]));
+                            if (Jump > 12.0) { Rejected = TEXT("wheel_step"); Measurement = Jump; break; }
+                        }
+                    }
+                    if (FCString::Strcmp(Rejected, TEXT("none")) != 0) break;
+                    const double Cross = FMath::Max(FMath::Abs(Heights[I][0] - Heights[I][1]), FMath::Abs(Heights[I][2] - Heights[I][3]));
+                    if (Cross > 12.0) { Rejected = TEXT("cross_slope"); Measurement = Cross; break; }
+                    const double High = FMath::Max(FMath::Max(Heights[I][0], Heights[I][1]), FMath::Max(Heights[I][2], Heights[I][3]));
+                    const double Low = FMath::Min(FMath::Min(Heights[I][0], Heights[I][1]), FMath::Min(Heights[I][2], Heights[I][3]));
+                    Current.Z = High;
+                    if (I > 0)
+                    {
+                        // Inflate for the swept corner displacement over the small yaw increment.
+                        const double Extra = FMath::Abs(Turn) * (Def.BodyLength + Def.BodyWidth) * 50.0 + 1.0;
+                        const double HalfZ = (Def.BodyHeight * 100.0 - 20.0 + High - Low) * 0.5;
+                        const FVector Extent(Def.BodyLength * 50 + Extra, Def.BodyWidth * 50 + Extra, HalfZ);
+                        const FVector Lift(0, 0, 20.0 + HalfZ - (High - Low));
+                        FHitResult Hit;
+                        if (World.SweepSingleByObjectType(Hit, Previous + Lift, Current + Lift, Rotation, Objects, FCollisionShape::MakeBox(Extent), BodyQuery))
+                        { Rejected = TEXT("body"); Obstacle = GetNameSafe(Hit.GetActor()); break; }
+                    }
+                    Previous = Current;
+                }
+                const FVector Local = Spawn.InverseTransformPosition(Current);
+                UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK curved_audit source=%s steer_deg=%.0f turn_cm=%.0f station_cm=%.0f reason=%s value=%.3f blocker=%s end_x_cm=%.1f end_y_cm=%.1f"),
+                    *Source, Steer, TurnSteps * StepCm, Station * StepCm, Rejected, Measurement, *Obstacle, Local.X, Local.Y);
+            }
+        }
+    }
+
+    // Validate original parking coordinates and author a single drivable generated-model pilot.
+    bool LegacyParking(bool bApply, bool bSedan, bool bResite = false, bool bBatchProbe = false, const FString& BatchSource = FString(), bool bBatchVerify = false,
+        bool bEstate = false, bool bReuseEstatePilot = false, bool bYugoProbe = false)
+    {
+        using namespace MarburgumII::Vehicles;
+        if (bYugoProbe && (!bBatchProbe || bApply || bBatchVerify || bSedan || bEstate || bResite || !BatchSource.IsEmpty())) return false;
+        if (bReuseEstatePilot && (!bEstate || !bApply || bBatchProbe || bBatchVerify)) return false;
+        if (bEstate && (bResite || (bBatchProbe ? bApply || bBatchVerify || !BatchSource.IsEmpty()
+            : BatchSource.IsEmpty() || bApply == bBatchVerify))) return false;
+        const FString EstateDestination = TEXT("/Game/Vehicles/Generated/OpelAstraFCaravan");
         static const TMap<FString, FString> LegacyDefinitions = {
             {TEXT("hatchback"), TEXT("city_hatchback_a")}, {TEXT("sedan"), TEXT("city_sedan_a")},
             {TEXT("estate"), TEXT("city_estate_a")}, {TEXT("van"), TEXT("city_van_a")}};
@@ -1353,9 +1456,25 @@ namespace MarburgumVehicleContent
         World->UpdateWorldComponents(true, false);
         FAssetCompilingManager::Get().FinishAllCompilation();
 
-        const FName PilotID(bSedan ? TEXT("legacy_lent_w202_pilot") : TEXT("legacy_lent_golf_pilot"));
-        const TCHAR* DefinitionId = bSedan ? TEXT("city_sedan_a") : TEXT("city_hatchback_a");
-        const FString PartPrefix = bSedan ? TEXT("w202") : TEXT("golf");
+        const FName PilotID(bEstate ? TEXT("legacy_lent_v_-140_182")
+            : (bSedan ? TEXT("legacy_lent_w202_pilot") : TEXT("legacy_lent_golf_pilot")));
+        const TCHAR* DefinitionId = bEstate ? TEXT("city_estate_a") : (bSedan ? TEXT("city_sedan_a") : TEXT("city_hatchback_a"));
+        FVehicleDefinition YugoProxy;
+        if (bYugoProbe)
+        {
+            const FVehicleDefinition* Hatchback = FindDefinition(DefinitionId);
+            if (!Hatchback) return false;
+            // Approximate centered production dimensions for screening only, not a runtime definition.
+            YugoProxy = *Hatchback;
+            YugoProxy.BodyLength = 3.49;
+            YugoProxy.BodyWidth = 1.54;
+            YugoProxy.BodyHeight = 1.39;
+            YugoProxy.Wheelbase = 2.15;
+            YugoProxy.TrackWidth = 1.28;
+            UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK screening_geometry=approximate_yugo_45 hatchback_only=1 write=0"));
+        }
+        const TCHAR* ProbeId = bYugoProbe ? TEXT("yugo_45_proxy") : DefinitionId;
+        const FString PartPrefix = bEstate ? TEXT("astra") : (bSedan ? TEXT("w202") : TEXT("golf"));
         const FName BatchID(*FString::Printf(TEXT("legacy_lent_%s"), *BatchSource));
         const FName BatchTag(*FString::Printf(TEXT("LegacySource_%s"), *BatchSource));
         const AMarburgumVehicle* SavedBatch = nullptr;
@@ -1378,16 +1497,28 @@ namespace MarburgumVehicleContent
                 if (!bBatchVerify || SavedBatch || It->VehicleId != BatchID || !It->ActorHasTag(BatchTag)) return false;
                 SavedBatch = *It;
             }
-            if (It->VehicleId != PilotID) continue;
+            if (bEstate && bApply && !bReuseEstatePilot && It->DefinitionId == FName(DefinitionId)) return false;
+            if ((bEstate && !bReuseEstatePilot) || It->VehicleId != PilotID) continue;
+            if (bReuseEstatePilot && (It->DefinitionId != FName(DefinitionId) || !It->ActorHasTag(TEXT("LegacySource_v_-140_182")))) return false;
             if (!It->GeneratedShell || It->GeneratedWheels.Num() != 4 || It->GeneratedWheels.Contains(nullptr)) return false;
             ExistingPilot = *It;
             ++Existing;
         }
-        if (!BatchSource.IsEmpty() && Existing != 1) return false;
+        if ((!bEstate || bReuseEstatePilot) && !BatchSource.IsEmpty() && Existing != 1) return false;
         if (bBatchVerify)
         {
-            if (!SavedBatch || SavedBatch->DefinitionId != FName(DefinitionId)
-                || SavedBatch->GeneratedShell != ExistingPilot->GeneratedShell || SavedBatch->GeneratedWheels != ExistingPilot->GeneratedWheels) return false;
+            if (!SavedBatch || SavedBatch->DefinitionId != FName(DefinitionId)) return false;
+            if (bEstate)
+            {
+                const auto MatchesEstatePart = [&EstateDestination](const UStaticMesh* Mesh, const FString& Name)
+                {
+                    return Mesh && Mesh->GetName() == Name && Mesh->GetOutermost()->GetName().StartsWith(EstateDestination + TEXT("/"));
+                };
+                if (!MatchesEstatePart(SavedBatch->GeneratedShell, TEXT("astra_body")) || SavedBatch->GeneratedWheels.Num() != 4) return false;
+                for (int32 I = 0; I < 4; ++I)
+                    if (!MatchesEstatePart(SavedBatch->GeneratedWheels[I], FString::Printf(TEXT("astra_wheel_%d"), I))) return false;
+            }
+            else if (SavedBatch->GeneratedShell != ExistingPilot->GeneratedShell || SavedBatch->GeneratedWheels != ExistingPilot->GeneratedWheels) return false;
             int32 Starts = 0;
             for (TActorIterator<APlayerStart> It(World); It; ++It) if (It->PlayerStartTag == BatchID) ++Starts;
             if (Starts != 1) return false;
@@ -1430,13 +1561,16 @@ namespace MarburgumVehicleContent
             const FVehicleDefinition* Def = Key ? FindDefinition(*Key) : nullptr;
             if (!Def || Id.IsEmpty() || Seen.Contains(Id) || !Palette->HasTypedField<EJson::Array>(PaintName)) return false;
             Seen.Add(Id);
+            if (bYugoProbe && FCString::Strcmp(Def->Id, DefinitionId) != 0) continue;
+            if (bYugoProbe && OccupiedLegacySites.Contains(FName(*FString::Printf(TEXT("LegacySource_%s"), *Id)))) continue;
+            if (bYugoProbe) Def = &YugoProxy;
             const FVector Source(-Row->GetNumberField(TEXT("z")) * 100.0, Row->GetNumberField(TEXT("x")) * 100.0,
                 Row->GetNumberField(TEXT("ground")) * 100.0);
             if (Source.ContainsNaN()) return false;
             const double Heading = Row->GetNumberField(TEXT("heading"));
             const FRotator Yaw(0.0, -FMath::RadiansToDegrees(Heading), 0.0);
-            const double Along = FMath::Clamp(Row->GetNumberField(TEXT("length")) / Def->BodyLength, 0.9, 1.1);
-            const double Across = FMath::Clamp(Row->GetNumberField(TEXT("width")) / Def->BodyWidth, 0.92, 1.08);
+            const double Along = bYugoProbe ? 1.0 : FMath::Clamp(Row->GetNumberField(TEXT("length")) / Def->BodyLength, 0.9, 1.1);
+            const double Across = bYugoProbe ? 1.0 : FMath::Clamp(Row->GetNumberField(TEXT("width")) / Def->BodyWidth, 0.92, 1.08);
             const FVector Scale(Along, Across, (Along + Across) * 0.5);
             FVector Hits[4];
             bool bGround = true;
@@ -1480,12 +1614,12 @@ namespace MarburgumVehicleContent
                     bWater ? TEXT("water") : bBlocked ? TEXT("blocked") : TEXT("slope"));
                 continue;
             }
-            Placements.Add({Def, Id, PaintName, FTransform(Rotation, Location, Scale)});
+            Placements.Add({Def, Id, PaintName, FTransform(bYugoProbe ? Yaw.Quaternion() : Rotation, Location, Scale)});
         }
         UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK source=%d eligible=%d saved_pilots=%d"),
             Rows.Num(), Placements.Num(), Existing);
-        if (Placements.IsEmpty() || (!bApply && !bBatchProbe)) return !Placements.IsEmpty();
-        if (bBatchProbe && Existing != 1) return false;
+        if ((!bYugoProbe && Placements.IsEmpty()) || (!bApply && !bBatchProbe)) return !Placements.IsEmpty();
+        if (bBatchProbe && !bEstate && Existing != 1) return false;
 
         const APlayerStart* Arrival = nullptr;
         for (TActorIterator<APlayerStart> It(World); It; ++It)
@@ -1508,7 +1642,14 @@ namespace MarburgumVehicleContent
             const FTransform Unscaled(Car.Transform.GetRotation(), At);
             FString Why;
             double GroundZ = 0.0;
-            if (!IsGoodSpot(*World, *Car.Definition, At, Unscaled.Rotator().Yaw, GroundZ, Why, false))
+            FVehicleDefinition Clearance = *Car.Definition;
+            if (bEstate)
+            {
+                // Centered envelope of the audited Astra shell, including its 9.1 cm rearward bounds offset.
+                Clearance.BodyLength = FMath::Max(Clearance.BodyLength, 4.80);
+                Clearance.BodyWidth = FMath::Max(Clearance.BodyWidth, 1.83);
+            }
+            if (!IsGoodSpot(*World, Clearance, At, Unscaled.Rotator().Yaw, GroundZ, Why, false, bYugoProbe ? &Car.Id : nullptr))
             {
                 UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK pilot_reject %s reason=%s"), *Car.Id, *Why);
                 continue;
@@ -1518,6 +1659,7 @@ namespace MarburgumVehicleContent
             const FSeatDefinition* Driver = DriverSeat(*Car.Definition);
             if (!Driver) return false;
             const FTransform LevelCar(FRotator(0, Unscaled.Rotator().Yaw, 0), FVector(At.X, At.Y, GroundZ + RideHeightCm(*Car.Definition) + 2.0));
+            bool bSteeredAudit = false;
             if (bSedan || bBatchProbe || !BatchSource.IsEmpty())
             {
                 // A flat space can still face a kerb, retaining wall or embankment.
@@ -1532,26 +1674,53 @@ namespace MarburgumVehicleContent
                         FVector Sample = LevelCar.TransformPosition(FVector(Ahead, (Side ? 1.0 : -1.0) * ((bBatchProbe || !BatchSource.IsEmpty()) ? FMath::Abs(WheelAttachCm(*Car.Definition, 0).Y) : 70.0), 0));
                         Sample.Z = PreviousZ[Side];
                         FHitResult Surface;
-                        if (!World->LineTraceSingleByChannel(Surface, Sample + FVector(0,0,85), Sample - FVector(0,0,120), ECC_Visibility, Trace)
-                            || Surface.ImpactNormal.Z < 0.965 || FMath::Abs(Surface.ImpactPoint.Z - PreviousZ[Side]) > 12.0)
+                        const bool bHit = World->LineTraceSingleByChannel(Surface, Sample + FVector(0,0,85), Sample - FVector(0,0,120), ECC_Visibility, Trace);
+                        if (!bHit || Surface.ImpactNormal.Z < 0.965 || FMath::Abs(Surface.ImpactPoint.Z - PreviousZ[Side]) > 12.0)
                         {
+                            if (bYugoProbe)
+                            {
+                                UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK audit_route source=%s station_cm=%.0f side=%d hit=%d nz=%.3f dz=%.2f actor=%s"),
+                                    *Car.Id, Ahead, Side, bHit ? 1 : 0, Surface.ImpactNormal.Z,
+                                    bHit ? Surface.ImpactPoint.Z - PreviousZ[Side] : 0.0, *GetNameSafe(Surface.GetActor()));
+                                const double TrackHalfCm = Clearance.TrackWidth * 50.0;
+                                for (int32 Across = -4; Across <= 4; ++Across)
+                                {
+                                    FVector Section = LevelCar.TransformPosition(FVector(Ahead, Across * 40.0, 0.0));
+                                    Section.Z = PreviousZ[Side];
+                                    FHitResult Cross;
+                                    const bool bCross = World->LineTraceSingleByChannel(Cross, Section + FVector(0,0,85), Section - FVector(0,0,120), ECC_Visibility, Trace);
+                                    UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK audit_section source=%s station_cm=%.0f offset_cm=%d hit=%d nz=%.3f dz=%.2f nominal_half_track_cm=%.0f"),
+                                        *Car.Id, Ahead, Across * 40, bCross ? 1 : 0, Cross.ImpactNormal.Z,
+                                        bCross ? Cross.ImpactPoint.Z - PreviousZ[Side] : 0.0, TrackHalfCm);
+                                }
+                            }
                             bRoad = false;
                             break;
                         }
                         PreviousZ[Side] = Surface.ImpactPoint.Z;
                     }
-                    if (bRoad && FMath::Abs(PreviousZ[0] - PreviousZ[1]) > 12.0) bRoad = false;
+                    if (bRoad && FMath::Abs(PreviousZ[0] - PreviousZ[1]) > 12.0)
+                    {
+                        if (bYugoProbe)
+                            UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK audit_cross_slope source=%s station_cm=%.0f spread_cm=%.2f"),
+                                *Car.Id, Ahead, FMath::Abs(PreviousZ[0] - PreviousZ[1]));
+                        bRoad = false;
+                    }
                 }
                 const FVector SweepStart(At.X, At.Y, GroundZ + 80.0);
                 const FVector SweepEnd = SweepStart + LevelCar.GetUnitAxis(EAxis::X) * 950.0;
                 FHitResult Obstacle;
                 FCollisionQueryParams PathQuery(SCENE_QUERY_STAT(MB2LegacyParkingExit), true);
-                if (ExistingPilot) PathQuery.AddIgnoredActor(ExistingPilot);
+                if (ExistingPilot && !bEstate && !bYugoProbe) PathQuery.AddIgnoredActor(ExistingPilot);
                 if (!bRoad || World->SweepSingleByChannel(Obstacle, SweepStart, SweepEnd, LevelCar.GetRotation(), ECC_Visibility,
-                    FCollisionShape::MakeBox(FVector(100.0, (bBatchProbe || !BatchSource.IsEmpty()) ? Car.Definition->BodyWidth * 50.0 : 93.0, 42.0)), PathQuery))
+                    FCollisionShape::MakeBox(FVector(100.0, (bBatchProbe || !BatchSource.IsEmpty()) ? Clearance.BodyWidth * 50.0 : 93.0, 42.0)), PathQuery))
                 {
+                    if (bYugoProbe && bRoad)
+                        UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK audit_sweep source=%s distance_cm=%.2f actor=%s component=%s"),
+                            *Car.Id, Obstacle.Distance, *GetNameSafe(Obstacle.GetActor()), *GetNameSafe(Obstacle.GetComponent()));
                     UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK pilot_reject %s reason=drive_away"), *Car.Id);
-                    continue;
+                    bSteeredAudit = bYugoProbe && (Car.Id == TEXT("m_-228_137") || Car.Id == TEXT("v_-186_146"));
+                    if (!bSteeredAudit) continue;
                 }
             }
             const FVector Out = LevelCar.TransformVector(DirectionToUnreal(Driver->Door)).GetSafeNormal2D();
@@ -1566,11 +1735,16 @@ namespace MarburgumVehicleContent
                 UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK pilot_reject %s reason=driver_access"), *Car.Id);
                 continue;
             }
+            if (bSteeredAudit)
+            {
+                AuditSteeredLegacyRoute(*World, Car.Id, Clearance, LevelCar, GroundZ, Trace);
+                continue; // An audit path never becomes a placement candidate.
+            }
             if (bBatchProbe)
             {
                 ++Candidates;
                 UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK batch_candidate class=%s source=%s x=%.3f y=%.3f z=%.3f yaw=%.4f"),
-                    DefinitionId, *Car.Id, At.X, At.Y, GroundZ, LevelCar.Rotator().Yaw);
+                    ProbeId, *Car.Id, At.X, At.Y, GroundZ, LevelCar.Rotator().Yaw);
                 continue;
             }
             BestDistance = Distance;
@@ -1581,7 +1755,7 @@ namespace MarburgumVehicleContent
         }
         if (bBatchProbe)
         {
-            UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK batch_probe class=%s candidates=%d"), DefinitionId, Candidates);
+            UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK batch_probe class=%s candidates=%d"), ProbeId, Candidates);
             return true;
         }
         if (!Pilot)
@@ -1616,7 +1790,7 @@ namespace MarburgumVehicleContent
                 *Pilot->Id, *PilotID.ToString(), *NewOrigin.ToString());
             return true;
         }
-        if (!BatchSource.IsEmpty())
+        if (!BatchSource.IsEmpty() && (!bEstate || bReuseEstatePilot))
         {
             check(ExistingPilot && StartFloor.IsSet());
             FVector Origin = Pilot->Transform.GetLocation();
@@ -1641,13 +1815,15 @@ namespace MarburgumVehicleContent
             UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK batch_saved source=%s vehicle=%s"), *BatchSource, *BatchID.ToString());
             return true;
         }
-        const FString Source = FPaths::Combine(FPaths::ProjectSavedDir(),
+        const FString Source = bEstate ? FPaths::Combine(FPaths::ProjectDir(),
+            TEXT("SourceArt/Vehicles/Maribor1990s/drivable/opel_astra_f_caravan/astra_drivable_parts.glb"))
+            : FPaths::Combine(FPaths::ProjectSavedDir(),
             bSedan ? TEXT("VehicleGeneration/Maribor1990s/drivable/mercedes_w202/w202_drivable_parts.glb")
                 : TEXT("VehicleGeneration/Maribor1990s/drivable/vw_golf_ii/golf_drivable_parts.glb"));
         if (!FPaths::FileExists(Source)) return false;
         auto* Task = NewObject<UAssetImportTask>();
         Task->Filename = Source;
-        Task->DestinationPath = bSedan ? TEXT("/Game/Vehicles/Generated/MercedesW202") : TEXT("/Game/Vehicles/Generated/VWGolfII");
+        Task->DestinationPath = bEstate ? EstateDestination : (bSedan ? TEXT("/Game/Vehicles/Generated/MercedesW202") : TEXT("/Game/Vehicles/Generated/VWGolfII"));
         Task->bAutomated = true;
         Task->bSave = false;
         FModuleManager::LoadModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get().ImportAssetTasks({Task});
@@ -1667,8 +1843,8 @@ namespace MarburgumVehicleContent
                     if (Mesh->GetName().Equals(FString::Printf(TEXT("%s_wheel_%d"), *PartPrefix, I))) Wheels[I] = Mesh;
             }
         }
-        if (!BodyMesh || Wheels.Contains(nullptr) || BodyMesh->GetBounds().BoxExtent.X < (bSedan ? 205.0 : 175.0)
-            || BodyMesh->GetBounds().BoxExtent.X > (bSedan ? 228.0 : 220.0))
+        if (!BodyMesh || Wheels.Contains(nullptr) || BodyMesh->GetBounds().BoxExtent.X < (bEstate ? 215.0 : (bSedan ? 205.0 : 175.0))
+            || BodyMesh->GetBounds().BoxExtent.X > (bEstate ? 240.0 : (bSedan ? 228.0 : 220.0)))
         {
             UE_LOG(LogMarburgumVehicleContent, Error, TEXT("MB2PARK generated vehicle import did not produce the expected named parts and chassis scale"));
             return false;
@@ -1680,21 +1856,22 @@ namespace MarburgumVehicleContent
             nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
         if (!Car) return false;
         Car->DefinitionId = FName(Pilot->Definition->Id);
-        Car->VehicleId = PilotID;
+        Car->VehicleId = bEstate ? BatchID : PilotID;
         Car->GeneratedShell = BodyMesh;
         Car->GeneratedWheels = MoveTemp(Wheels);
         Car->Tags.Add(FName(*FString::Printf(TEXT("LegacySource_%s"), *Pilot->Id)));
         Car->FinishSpawning(Transform);
-        Car->SetActorLabel(bSedan ? TEXT("Vehicle_LegacyW202Pilot") : TEXT("Vehicle_LegacyGolfPilot"));
+        Car->SetActorLabel(bEstate ? BatchID.ToString() : (bSedan ? TEXT("Vehicle_LegacyW202Pilot") : TEXT("Vehicle_LegacyGolfPilot")));
         Car->SetFolderPath(TEXT("Marburgum/Legacy Parking"));
         auto* Start = World->SpawnActor<APlayerStart>(StartFloor.GetValue() + FVector(0,0,96), StartFacing);
         if (!Start) return false;
-        Start->PlayerStartTag = PilotID;
-        Start->SetActorLabel(bSedan ? TEXT("PlayerStart_LegacyW202Pilot") : TEXT("PlayerStart_LegacyGolfPilot"));
+        Start->PlayerStartTag = Car->VehicleId;
+        Start->SetActorLabel(bEstate ? FString(TEXT("PlayerStart_")) + BatchID.ToString()
+            : (bSedan ? TEXT("PlayerStart_LegacyW202Pilot") : TEXT("PlayerStart_LegacyGolfPilot")));
         Start->SetFolderPath(TEXT("Marburgum/Legacy Parking"));
         if (!UEditorLoadingAndSavingUtils::SavePackages(AssetPackages, false) || !Level.Save()) return false;
         UE_LOG(LogMarburgumVehicleContent, Display, TEXT("MB2PARK pilot_saved source=%s vehicle=%s location=%s"),
-            *Pilot->Id, *PilotID.ToString(), *Origin.ToString());
+            *Pilot->Id, *Car->VehicleId.ToString(), *Origin.ToString());
         return true;
     }
 
@@ -1909,6 +2086,22 @@ int32 UMarburgumVehicleContentCommandlet::Main(const FString& Params)
         else if (Step == TEXT("probelegacyhatchbacks") || Step == TEXT("probelegacysedans"))
         {
             bOk &= MarburgumVehicleContent::LegacyParking(false, Step == TEXT("probelegacysedans"), false, true);
+        }
+        else if (Step == TEXT("applylegacyestatepilot") || Step == TEXT("applylegacyestatebatch") || Step == TEXT("verifylegacyestatepilot"))
+        {
+            FString SourceId;
+            const bool bReusePilot = Step == TEXT("applylegacyestatebatch");
+            const bool bApply = bReusePilot || Step == TEXT("applylegacyestatepilot");
+            bOk &= FParse::Value(*Params, TEXT("LegacySource="), SourceId) && !SourceId.IsEmpty()
+                && MarburgumVehicleContent::LegacyParking(bApply, false, false, false, SourceId, !bApply, true, bReusePilot);
+        }
+        else if (Step == TEXT("probelegacyyugo"))
+        {
+            bOk &= MarburgumVehicleContent::LegacyParking(false, false, false, true, FString(), false, false, false, true);
+        }
+        else if (Step == TEXT("probelegacyestates"))
+        {
+            bOk &= MarburgumVehicleContent::LegacyParking(false, false, false, true, FString(), false, true);
         }
         else if (Step == TEXT("mesh"))
         {

@@ -27,6 +27,9 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$VehicleId = 'lent_hatchback',
     [switch]$ShortRoute,
     [switch]$TargetPassenger,
+    [switch]$LowResolution,
+    [switch]$TraceDriveInput,
+    [ValidateRange(0, 120)][int]$ClientMaxFps = 0,
     [switch]$FireVisual,
     [ValidatePattern('^[A-Za-z0-9_]+$')][string]$DefinitionId = 'city_hatchback_a'
 )
@@ -35,6 +38,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'lib\MarburgumSmoke.psm1') -Force -DisableNameChecking
 
 if (-not $Mode) { $Mode = 'staged' }
+if ($LowResolution -and $FireVisual) { throw 'LowResolution is only for standard driving diagnostics.' }
 if ($FireVisual -and $Mode -ne 'editor') { throw 'FireVisual requires a development editor build' }
 $repoRoot = Get-RepoRoot
 $port = 27709; if ($env:MB2_VEHICLE_PORT) { $port = [int]$env:MB2_VEHICLE_PORT }
@@ -54,11 +58,13 @@ $store = Join-Path $outDir 'world-store.json'
 # The server ignores it.
 $commonArgs = @(Get-CommonArgs)
 $renderArgs = @('-RenderOffScreen', '-windowed', '-ForceRes', '-ResX=1920', '-ResY=1080')
+if ($LowResolution) { $renderArgs = @('-RenderOffScreen', '-windowed', '-ForceRes', '-ResX=640', '-ResY=360') }
 if ($FireVisual) { $renderArgs = @('-RenderOffScreen', '-windowed', '-ForceRes', '-ResX=1280', '-ResY=720') }
 $script:status = 0
 
 function Start-Server([string]$Log) {
     $extra = @()
+    if ($TraceDriveInput) { $extra += "-MB2VehicleInputTrace=$VehicleId" }
     if ($FireVisual) { $extra += "-MB2VehicleFireFixture=$VehicleId" }
     if ($netCullM) { $extra += "-MB2VehicleNetCullM=$netCullM" }
     Start-SmokeServer -Target $targets.Server -Log $Log -Port $port -PortVariable 'MB2_VEHICLE_PORT' -ReadySeconds 120 `
@@ -79,6 +85,8 @@ function Start-ClientAttempt($c) {
     if ($FireVisual) { $routeArgs += '-MB2VehicleFireObserve' }
     if ($ShortRoute) { $routeArgs += '-MB2VehicleShortRoute' }
     if ($TargetPassenger) { $routeArgs += '-MB2VehicleTargetPassenger' }
+    # Pace only the local smoke clients so they leave CPU for the dedicated server.
+    if ($ClientMaxFps) { $routeArgs += ('-ExecCmds=t.MaxFPS {0}' -f $ClientMaxFps) }
     $clientArgs = $commonArgs
     if ($FireVisual) { $clientArgs = @($commonArgs | Where-Object { $_ -ne '-nosound' }) }
     $c.Proc = Start-SmokeRole -Target $targets.Client -WallSeconds $wall -Log $c.Log `

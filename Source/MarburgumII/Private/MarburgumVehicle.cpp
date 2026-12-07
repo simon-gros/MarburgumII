@@ -481,6 +481,22 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
     const UPhysicsSettings* PhysicsSettings = UPhysicsSettings::Get();
     const double PhysicsStep = IntegratedSeconds(DeltaSeconds, PhysicsSettings->bSubstepping
         ? PhysicsSettings->MaxSubsteps * PhysicsSettings->MaxSubstepDeltaTime : PhysicsSettings->MaxPhysicsDeltaTime);
+#if WITH_DEV_AUTOMATION_TESTS
+    static const FString InputTraceVehicle = []
+    {
+        FString Id;
+        FParse::Value(FCommandLine::Get(), TEXT("MB2VehicleInputTrace="), Id);
+        return Id;
+    }();
+    if (!InputTraceVehicle.IsEmpty() && VehicleId.ToString() == InputTraceVehicle && GetOccupant(GetDriverSeatId()))
+    {
+        UE_LOG(LogMarburgumNet, Display,
+            TEXT("MB2VINPUT vehicle=%s world_s=%.4f frame_s=%.5f physics_s=%.5f input_age_s=%.4f live=%d throttle=%.3f brake=%.3f steer=%.3f handbrake=%d speed_mps=%.3f"),
+            *InputTraceVehicle, GetWorld()->GetTimeSeconds(), DeltaSeconds, PhysicsStep,
+            GetWorld()->GetTimeSeconds() - InputAt, bInputLive ? 1 : 0,
+            Throttle, Brake, Steer, bHandbrake ? 1 : 0, ForwardSpeed);
+    }
+#endif
     const double AppliedBrake = HeldBrake(Throttle, Brake, ForwardSpeed);
     // Stopped on the brake, the wheels hold the car on a slope rather than letting it creep (HoldForce).
     const bool bHeld = IsHeld(Throttle, AppliedBrake, ForwardSpeed);
