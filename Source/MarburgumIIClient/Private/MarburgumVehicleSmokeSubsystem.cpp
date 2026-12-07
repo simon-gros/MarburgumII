@@ -25,7 +25,7 @@
 
 namespace MarburgumVehicleSmoke
 {
-    const FName CarId(TEXT("lent_hatchback"));
+    const FName DefaultCarId(TEXT("lent_hatchback"));
     const FName DriverSeat(TEXT("driver"));
     constexpr double SettleSeconds = 2.0;
     constexpr double ShotTimeoutSeconds = 10.0;
@@ -112,6 +112,9 @@ bool UMarburgumVehicleSmokeSubsystem::Bind()
     }
     if (!Vehicle.IsValid())
     {
+        FString RequestedCarId;
+        FParse::Value(FCommandLine::Get(), TEXT("MB2VehicleSmokeCar="), RequestedCarId);
+        const FName CarId = RequestedCarId.IsEmpty() ? DefaultCarId : FName(*RequestedCarId);
         TArray<AMarburgumVehicle*> Cars;
         AMarburgumVehicle::GetAll(World, Cars);
         for (AMarburgumVehicle* Candidate : Cars)
@@ -258,6 +261,35 @@ bool UMarburgumVehicleSmokeSubsystem::Tick(float DeltaTime)
         MaxSpeed = FMath::Max(MaxSpeed, static_cast<double>(Car->GetForwardSpeed()));
         MinSpeed = FMath::Min(MinSpeed, static_cast<double>(Car->GetForwardSpeed()));
     }
+#if WITH_DEV_AUTOMATION_TESTS
+    static const bool bFireObserve = FParse::Param(FCommandLine::Get(), TEXT("MB2VehicleFireObserve"));
+    if (bFireObserve)
+    {
+        if (const AMarburgumVehicle* ObservedCar = Car())
+        {
+            const int32 Stage = ObservedCar->GetDamageSmokeTestStage();
+            if (Stage == Step + 1)
+            {
+                MB2_VEHICLE_SMOKE_LOG("event=fire_stage stage=%d", Stage);
+                FireStageEnteredAt = GetWorld()->GetTimeSeconds();
+                Advance(Stage, Now);
+            }
+            else if (Stage == Step && Stage > FireStageCaptured && Stage >= 1 && Stage <= 3
+                && GetWorld()->GetTimeSeconds() - FireStageEnteredAt >= (Stage == 3 ? 0.30 : 1.0))
+            {
+                const TCHAR* Labels[] = { TEXT("smoke"), TEXT("flames"), TEXT("wreck") };
+                FireStageCaptured = Stage;
+                Shot(Labels[Stage - 1]);
+            }
+            else if (Step == 4)
+            {
+                Expect(FireStageCaptured == 3, TEXT("missing_fire_capture"));
+                Pass();
+            }
+        }
+        return true;
+    }
+#endif
     if (Role == TEXT("D"))
     {
         TickD(Now);
@@ -352,7 +384,7 @@ void UMarburgumVehicleSmokeSubsystem::TickD(double Now)
             const UMarburgumUISubsystem* UI = GetGameInstance()->GetSubsystem<UMarburgumUISubsystem>();
             const UMarburgumVehicleStatus* Hud = UI ? UI->GetVehicleStatus() : nullptr;
             const FString Name = Hud ? Hud->GetShownName() : FString();
-            Expect(Name.Contains(TEXT("hatchback")), FString::Printf(TEXT("hud_name=%s"), *Name));
+            Expect(Name.Equals(CarActor->GetDisplayName().ToString(), ESearchCase::IgnoreCase), FString::Printf(TEXT("hud_name=%s"), *Name));
             Expect(HudSpeed() == TEXT("0 km/h"), FString::Printf(TEXT("hud_speed_parked=%s"), *HudSpeed()));
         }
         Shot(TEXT("seated"));
@@ -374,10 +406,11 @@ void UMarburgumVehicleSmokeSubsystem::TickD(double Now)
         return;
     case 5:
     {
-        // Throttle: away along the car's own forward.
-        if (Now - StepSeconds < ThrottleSeconds) return;
+        // In a confined lot, advance as soon as the full motion thresholds are met.
         const FVector Moved = CarActor->GetActorLocation() - Mark;
         const double Along = FVector::DotProduct(Moved, FRotator(0.0, MarkYaw, 0.0).Vector());
+        const bool bShortRoute = FParse::Param(FCommandLine::Get(), TEXT("MB2VehicleShortRoute"));
+        if (Now - StepSeconds < ThrottleSeconds && !(bShortRoute && MaxSpeed >= ThrottleMinSpeed && Along >= ThrottleMinDistanceCm)) return;
         Report(TEXT("throttle"), Now);
         Expect(MaxSpeed >= ThrottleMinSpeed, FString::Printf(TEXT("throttle_max_speed=%.2f"), MaxSpeed));
         Expect(Along >= ThrottleMinDistanceCm, FString::Printf(TEXT("throttle_forward_cm=%.0f"), Along));
@@ -397,8 +430,9 @@ void UMarburgumVehicleSmokeSubsystem::TickD(double Now)
     case 6:
     {
         // Steering right turns the car right (yaw increases in Unreal's left-handed frame).
-        if (Now - StepSeconds < SteerSeconds) return;
         const double Turned = FMath::FindDeltaAngleDegrees(MarkYaw, CarActor->GetActorRotation().Yaw);
+        const bool bShortRoute = FParse::Param(FCommandLine::Get(), TEXT("MB2VehicleShortRoute"));
+        if (Now - StepSeconds < SteerSeconds && !(bShortRoute && Turned >= SteerMinYaw)) return;
         Report(TEXT("steered"), Now);
         Expect(Turned >= SteerMinYaw, FString::Printf(TEXT("steer_yaw=%.1f"), Turned));
         Local->SetDrivingOverride(0.f, 1.f, 0.f, false);
@@ -426,8 +460,9 @@ void UMarburgumVehicleSmokeSubsystem::TickD(double Now)
     case 8:
     {
         // Reverse: backward along the car's forward, REV on the HUD.
-        if (Now - StepSeconds < ReverseSeconds) return;
         const double Along = FVector::DotProduct(CarActor->GetActorLocation() - Mark, FRotator(0.0, MarkYaw, 0.0).Vector());
+        const bool bShortRoute = FParse::Param(FCommandLine::Get(), TEXT("MB2VehicleShortRoute"));
+        if (Now - StepSeconds < ReverseSeconds && !(bShortRoute && MinSpeed <= ReverseMinSpeed && Along < -100.0)) return;
         Report(TEXT("reversing"), Now);
         Expect(MinSpeed <= ReverseMinSpeed, FString::Printf(TEXT("reverse_min_speed=%.2f"), MinSpeed));
         Expect(Along < -100.0, FString::Printf(TEXT("reverse_along_cm=%.0f"), Along));
@@ -559,8 +594,22 @@ void UMarburgumVehicleSmokeSubsystem::TickP(double Now)
             *AnswerReason.ToString()));
         FName Seat;
         AMarburgumVehicle* Candidate = Local->FindVehicleCandidate(Seat);
-        Expect(Candidate == CarActor && !Seat.IsNone() && Seat != DriverSeat, FString::Printf(TEXT("passenger_candidate=%s"), *Seat.ToString()));
-        if (Candidate != CarActor || Seat.IsNone())
+        if (Candidate != CarActor && FParse::Param(FCommandLine::Get(), TEXT("MB2VehicleTargetPassenger")))
+        {
+            // In dense parking, the nearest available door can belong to a different car.
+            // Keep normal reach and authority checks when exercising this specific fixture.
+            const FName TargetSeat = CarActor->FindReachableSeat(Character->GetActorLocation());
+            MB2_VEHICLE_SMOKE_LOG("event=passenger_target target=%s nearest=%s reachable_seat=%s",
+                *CarActor->VehicleId.ToString(), Candidate ? *Candidate->VehicleId.ToString() : TEXT("none"), *TargetSeat.ToString());
+            if (!TargetSeat.IsNone() && TargetSeat != DriverSeat)
+            {
+                Candidate = CarActor;
+                Seat = TargetSeat;
+            }
+        }
+        Expect(Candidate == CarActor && !Seat.IsNone() && Seat != DriverSeat, FString::Printf(TEXT("passenger_candidate=%s seat=%s"),
+            Candidate ? *Candidate->VehicleId.ToString() : TEXT("none"), *Seat.ToString()));
+        if (Candidate != CarActor || Seat.IsNone() || Seat == DriverSeat)
         {
             Fail(TEXT("no_passenger_seat_in_reach"));
             return;

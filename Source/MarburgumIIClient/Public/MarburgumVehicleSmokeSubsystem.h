@@ -84,6 +84,8 @@ private:
 
     FString PendingShot;
     double ShotRequestedSeconds = 0.0;
+    double FireStageEnteredAt = 0.0;
+    int32 FireStageCaptured = 0;
     bool bDone = false;
     TArray<FString> Problems;
 };

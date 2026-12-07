@@ -22,11 +22,20 @@
 # D renders offscreen (a client that fails to create its GPU device before connecting is retried).
 # Usage: scripts\vehicle-smoke-windows.ps1 [staged|editor]
 # Evidence is written to Saved\VehicleSmoke\<UTC timestamp>\.
-param([string]$Mode = 'staged')
+param(
+    [string]$Mode = 'staged',
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$VehicleId = 'lent_hatchback',
+    [switch]$ShortRoute,
+    [switch]$TargetPassenger,
+    [switch]$FireVisual,
+    [ValidatePattern('^[A-Za-z0-9_]+$')][string]$DefinitionId = 'city_hatchback_a'
+)
+$carIdPattern = [regex]::Escape($VehicleId)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'lib\MarburgumSmoke.psm1') -Force -DisableNameChecking
 
 if (-not $Mode) { $Mode = 'staged' }
+if ($FireVisual -and $Mode -ne 'editor') { throw 'FireVisual requires a development editor build' }
 $repoRoot = Get-RepoRoot
 $port = 27709; if ($env:MB2_VEHICLE_PORT) { $port = [int]$env:MB2_VEHICLE_PORT }
 $netCullM = "$env:MB2_VEHICLE_NET_CULL_M"
@@ -45,13 +54,15 @@ $store = Join-Path $outDir 'world-store.json'
 # The server ignores it.
 $commonArgs = @(Get-CommonArgs)
 $renderArgs = @('-RenderOffScreen', '-windowed', '-ForceRes', '-ResX=1920', '-ResY=1080')
+if ($FireVisual) { $renderArgs = @('-RenderOffScreen', '-windowed', '-ForceRes', '-ResX=1280', '-ResY=720') }
 $script:status = 0
 
 function Start-Server([string]$Log) {
     $extra = @()
+    if ($FireVisual) { $extra += "-MB2VehicleFireFixture=$VehicleId" }
     if ($netCullM) { $extra += "-MB2VehicleNetCullM=$netCullM" }
     Start-SmokeServer -Target $targets.Server -Log $Log -Port $port -PortVariable 'MB2_VEHICLE_PORT' -ReadySeconds 120 `
-        -Arguments (@($map, "-port=$port", "-MB2WorldStore=$store", '-MB2Weather=clear_dry', '-MB2Clock=2026-06-18T08:00:00Z') + $commonArgs + $extra)
+        -Arguments (@($map, "-port=$port", "-MB2WorldStore=$store", '-MB2Weather=clear_dry', '-MB2Clock=2026-06-18T10:00:00Z') + $commonArgs + $extra)
 }
 
 # New-Client <role> <character key> <extra args>: starts client-<role>.log; Wait-Clients finishes it (with retries).
@@ -63,9 +74,15 @@ function New-Client([string]$Role, [string]$Key, [string[]]$More) {
 }
 
 function Start-ClientAttempt($c) {
-    $url = "127.0.0.1:${port}?MB2Start=lent_hatchback?MB2Character=$($c.Key)"
+    $url = "127.0.0.1:${port}?MB2Start=${VehicleId}?MB2Character=$($c.Key)"
+    $routeArgs = @()
+    if ($FireVisual) { $routeArgs += '-MB2VehicleFireObserve' }
+    if ($ShortRoute) { $routeArgs += '-MB2VehicleShortRoute' }
+    if ($TargetPassenger) { $routeArgs += '-MB2VehicleTargetPassenger' }
+    $clientArgs = $commonArgs
+    if ($FireVisual) { $clientArgs = @($commonArgs | Where-Object { $_ -ne '-nosound' }) }
     $c.Proc = Start-SmokeRole -Target $targets.Client -WallSeconds $wall -Log $c.Log `
-        -Arguments (@($url) + $commonArgs + $c.More + @('-MB2VehicleSmoke', "-MB2VehicleRole=$($c.Role)", '-MB2VehicleTimeout=300'))
+        -Arguments (@($url) + $clientArgs + $c.More + $routeArgs + @('-MB2VehicleSmoke', "-MB2VehicleSmokeCar=$VehicleId", "-MB2VehicleRole=$($c.Role)", '-MB2VehicleTimeout=300'))
 }
 
 # Waits for the clients (all of them, or for -Seconds), retrying a client whose renderer could not create its GPU
@@ -105,7 +122,7 @@ function Wait-Clients([object[]]$Clients, [double]$Seconds = 0) {
 
 function Test-Client($c) {
     $role = $c.Role
-    if ($c.Code -eq 0 -and (Test-SmokeLog $c.Log "MB2VSMOKE role=client tag=$role event=pass")) {
+    if ($c.Code -eq 0 -and (Test-SmokeLog $c.Log "MB2VSMOKE role=client tag=$role event=pass\s*$")) {
         "  client ${role}: PASS"
     } else {
         "  client ${role}: FAIL (exit $($c.Code))"
@@ -152,7 +169,8 @@ try {
     # D first, so it is at the car before the passenger arrives; P follows a few seconds later.
     $d = New-Client 'D' $keyD (Get-Shot 'vehicle-d')
     Wait-Clients @($d) 6
-    $p = New-Client 'P' $keyP @('-nullrhi')
+    if ($FireVisual) { $p = New-Client 'P' $keyP (Get-Shot 'vehicle-p') }
+    else { $p = New-Client 'P' $keyP @('-nullrhi') }
     Wait-Clients @($d, $p)
     Test-Client $d
     Test-Client $p
@@ -162,28 +180,37 @@ try {
     $server = $null
 }
 $log = Join-Path $outDir 'server.log'
-Test-Expect $log 'vehicle_ready' '1' 'MB2VEHICLE role=server event=vehicle_ready vehicle=lent_hatchback definition=city_hatchback_a '
-Test-Expect $log 'entered_driver' '1' 'MB2VEHICLE role=server event=entered vehicle=lent_hatchback .* seat=driver '
-Test-Expect $log 'entered_passenger' '1' 'MB2VEHICLE role=server event=entered vehicle=lent_hatchback .* seat=(front_passenger|rear_left|rear_right) '
-Test-Expect $log 'refused_seat_taken' '1' 'MB2VEHICLE role=server event=enter_refused vehicle=lent_hatchback .* seat=driver reason=seat_taken '
-Test-Expect $log 'exited' '2' 'MB2VEHICLE role=server event=exited vehicle=lent_hatchback '
+Test-Expect $log 'vehicle_ready' '1' "MB2VEHICLE role=server event=vehicle_ready vehicle=$carIdPattern definition=$DefinitionId "
+if ($FireVisual) {
+    foreach ($role in 'D','P') {
+        $clientLog = Join-Path $outDir "client-$role.log"
+        Test-Expect $clientLog "blast_$role" '1' 'MB2FIRE event=blast emitter=1 sound_requested=1'
+        foreach ($stage in 1..4) { Test-Expect $clientLog "stage_${role}_$stage" '1' "event=fire_stage stage=$stage$" }
+    }
+}
+if (!$FireVisual) {
+Test-Expect $log 'entered_driver' '1' "MB2VEHICLE role=server event=entered vehicle=$carIdPattern .* seat=driver "
+Test-Expect $log 'entered_passenger' '1' "MB2VEHICLE role=server event=entered vehicle=$carIdPattern .* seat=(front_passenger|rear_left|rear_right) "
+Test-Expect $log 'refused_seat_taken' '1' "MB2VEHICLE role=server event=enter_refused vehicle=$carIdPattern .* seat=driver reason=seat_taken "
+Test-Expect $log 'exited' '2' "MB2VEHICLE role=server event=exited vehicle=$carIdPattern "
 Test-Expect $log 'exit_refused' '0' 'MB2VEHICLE role=server event=exit_refused'
 Test-Expect $log 'seat_released_on_leave' '0' 'MB2VEHICLE role=server event=seat_released'
-Test-Expect $log 'impacts' '0' 'MB2VEHICLE role=server event=impact vehicle=lent_hatchback '
+Test-Expect $log 'impacts' '0' "MB2VEHICLE role=server event=impact vehicle=$carIdPattern "
 Test-Expect $log 'unknown_definitions' '0' 'MB2VEHICLE role=.* event=unknown_definition'
 if ($netCullM) {
-    Test-Expect $log "net_cull_m=$netCullM" '1' ("MB2VEHICLE role=server event=vehicle_ready .* net_cull_m=$netCullM" + '$')
+    Test-Expect $log "net_cull_m=$netCullM" '1' ("MB2VEHICLE role=server event=vehicle_ready vehicle=$carIdPattern .* net_cull_m=$netCullM" + '$')
 }
 # The server's view of a player getting out is the seated camera, behind the car, not where they got in.
-Test-Expect $log 'exit_view' '2' 'MB2VEHICLE role=server event=exit_view vehicle=lent_hatchback '
+Test-Expect $log 'exit_view' '2' "MB2VEHICLE role=server event=exit_view vehicle=$carIdPattern "
 $maxViewM = 16
 # grep -ao "event=exit_view ... view_m=[0-9.]*" | sed 's/.*view_m=//'
 foreach ($line in @(Get-SmokeLogLines $log)) {
-    foreach ($m in [regex]::Matches($line, 'event=exit_view vehicle=lent_hatchback player=[0-9-]* view_m=[0-9.]*')) {
+    foreach ($m in [regex]::Matches($line, "event=exit_view vehicle=$carIdPattern player=[0-9-]* view_m=[0-9.]*")) {
         $viewM = $m.Value.Substring($m.Value.LastIndexOf('view_m=') + 7)
         "  server: exit view_m=$viewM (want <= $maxViewM)"
         if (-not ((ConvertTo-AwkNumber $viewM) -le $maxViewM)) { $script:status = 1 }
     }
+}
 }
 $status = $script:status
 

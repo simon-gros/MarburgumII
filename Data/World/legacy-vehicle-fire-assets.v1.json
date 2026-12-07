@@ -1,0 +1,98 @@
+[
+    {
+        "path":  "Audio/Explosion_Cue.uasset",
+        "sha256":  "91b66cedcfeedcaa25d7b2afe79c3dfb636e625f626fb56ce9b410fc6495ef3b"
+    },
+    {
+        "path":  "Audio/Explosion01.uasset",
+        "sha256":  "16c3e6decfc990f2bc468b309a9652d7eb98d4481fbd26563ff88139052ace5c"
+    },
+    {
+        "path":  "Audio/Explosion02.uasset",
+        "sha256":  "d44ed6a6a3a6dec3a4ec729cc4b5ecd3ac4477ca4c9f32107b357ea02dafcddc"
+    },
+    {
+        "path":  "Particles/Materials/M_Burst.uasset",
+        "sha256":  "19bf8a8995e63597472be08617fc5c11494c214561d92ba58cc866bbd3fc9258"
+    },
+    {
+        "path":  "Particles/Materials/M_explosion_subUV.uasset",
+        "sha256":  "137d164ab8e2ae79e3345d7ee75e4052857726c824617cf08276a9edeebf0e95"
+    },
+    {
+        "path":  "Particles/Materials/M_Fire_SubUV.uasset",
+        "sha256":  "9c354f936265a8af7e8be784f38742943669fd17f128d163339565680962b31f"
+    },
+    {
+        "path":  "Particles/Materials/m_flare_01.uasset",
+        "sha256":  "57377e5d237609372f0837407d7c9f35a5ba00bf81aa049102d699105af8a025"
+    },
+    {
+        "path":  "Particles/Materials/M_Heat_Distortion.uasset",
+        "sha256":  "90e749c0af988f6f35a783853dd5f29a2556a1c6844187c6faa7175f8beac337"
+    },
+    {
+        "path":  "Particles/Materials/M_Radial_Gradient.uasset",
+        "sha256":  "969f0add70f571adb7e14da5ca542a15955166103efd54168a5e248826564781"
+    },
+    {
+        "path":  "Particles/Materials/M_radial_ramp.uasset",
+        "sha256":  "880794e3875c4394f93e280b35524a677e72a5a1edb06b03c8a0ae9efc2b51a6"
+    },
+    {
+        "path":  "Particles/Materials/M_smoke_subUV.uasset",
+        "sha256":  "2dbf2d29f4c50de40b74aef19e9a39a86891b9b617f971ea0136f90a6e4420ec"
+    },
+    {
+        "path":  "Particles/Materials/M_Spark.uasset",
+        "sha256":  "d4d87a9647f2c232d84745d5c6379f3ad1d6dd2f11310af74f48c20c981d2cd5"
+    },
+    {
+        "path":  "Particles/P_Explosion.uasset",
+        "sha256":  "f21bbb2c9d69226415dd25268ce3c3f74af71981018c537d0080ec7df5d32309"
+    },
+    {
+        "path":  "Particles/P_Fire.uasset",
+        "sha256":  "e2d1cb2ba9933d298c62788996e50a3015632eff8908f08ec28d85fe116cc073"
+    },
+    {
+        "path":  "Particles/P_Smoke.uasset",
+        "sha256":  "e66c5b6ed61896f44a837c0c88ac7cdd6ed16e7bdc9e0ded78e0742e83c4d60e"
+    },
+    {
+        "path":  "Particles/P_Sparks.uasset",
+        "sha256":  "9ae32a7cc9882bcb982df7db98dac68bbe0db2bf08c40f49fcd85c8e1407d415"
+    },
+    {
+        "path":  "Textures/T_Burst_M.uasset",
+        "sha256":  "90ac59f9d0d57613887da39523e07557689038fb455dd4e934ea98bf5199f382"
+    },
+    {
+        "path":  "Textures/T_Explosion_SubUV.uasset",
+        "sha256":  "54bd4308cd9195c1c4c177d9a57875bd73c73b5f27843421ce25f6d82c7be76b"
+    },
+    {
+        "path":  "Textures/T_Fire_SubUV.uasset",
+        "sha256":  "c1fc6355dce68750de251fdd42dfeaaca4514945bad3d6141da2937ae24e94f1"
+    },
+    {
+        "path":  "Textures/T_Fire_Tiled_D.uasset",
+        "sha256":  "785975fbfa81ef0e0c94e97e2f941d5df7b74682e8cd0cb38f1764dd3db8be90"
+    },
+    {
+        "path":  "Textures/T_Smoke_SubUV.uasset",
+        "sha256":  "2f8c2a528a4d367921b6108d95f79766e6d8bad57868a4546b70dbacec6065de"
+    },
+    {
+        "path":  "Textures/T_Smoke_Tiled_D.uasset",
+        "sha256":  "dda54aea84888edb638319ae3fa00fbc334759bce3683680ff62daa61fa90d10"
+    },
+    {
+        "path":  "Textures/T_Spark_Core.uasset",
+        "sha256":  "1e994095844eafd889151bd94672120f0989644a45956d4f613aa3f4810d293b"
+    },
+    {
+        "path":  "Textures/T_Water_N.uasset",
+        "sha256":  "d683c8f67d1a1639bcc2939f1fb23ee61289a0c3bbc44cb0db689a23348ba1bc"
+    }
+]

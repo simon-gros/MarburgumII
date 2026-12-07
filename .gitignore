@@ -30,6 +30,8 @@ Thumbs.db
 /ThirdParty/Licensed/
 /Content/Licensed/
 /Content/ThirdPartyLicensed/
+# Epic Starter Content source packages are installed locally; see Docs/LEGACY_LENT_PARKING.md.
+/Content/StarterContent/
 /PrivateAssets/
 # Local generator inputs, outputs and checkpoints are not public game source.
 /AssetGeneration/
