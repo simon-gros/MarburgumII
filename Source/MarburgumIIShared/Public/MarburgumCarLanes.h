@@ -1,0 +1,112 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/**
+ * The car lane network the traffic pilot drives (ADR-101, ADR-102).
+ *
+ * tools/lent-ground car-lanes builds it from the paving's own OpenStreetMap extract into
+ * Content/Marburgum/Traffic/lent_car_lanes.json: one-way lanes (right-hand traffic) between junctions, cubic connectors
+ * through each junction, and the signals that stop them. The file is in plan metres (x east, y south of the middle of
+ * Stari most); everything here is in Unreal centimetres (X north, Y east), converted once on load. Lanes carry no
+ * height: the game grounds them.
+ *
+ * Pure and engine-neutral apart from the JSON reader.
+ */
+namespace MarburgumII::CarLanes
+{
+    /** Relative to the project's Content directory. */
+    inline constexpr const TCHAR* LanesFile = TEXT("Marburgum/Traffic/lent_car_lanes.json");
+    inline constexpr const TCHAR* Format = TEXT("marburgumii.car_lanes");
+    inline constexpr int32 Version = 1;
+
+    /** A lane is on the paving at this share of its samples (the generator's rule). */
+    inline constexpr float OnPavingShare = 0.95f;
+    /** A connector at least this tight is comfortable for a car (the generator's rule, audit A-06). */
+    inline constexpr double ComfortableRadiusM = 5.0;
+    /** The traffic pilot joins only routes this long (AMarburgumTrafficRoute::CanJoin). */
+    inline constexpr double MinRouteLengthM = 4.0;
+    /** A lane end and the connector leaving it meet within this (centimetres). */
+    inline constexpr double SeamToleranceCm = 5.0;
+
+    enum class ETurn : uint8 { Straight, Left, Right };
+    enum class ESignalKind : uint8 { Junction, JunctionApproach, Crossing };
+
+    struct FLane
+    {
+        int32 Id = INDEX_NONE;
+        int64 FromNode = 0;
+        int64 ToNode = 0;
+        /** On the ground plane, Unreal centimetres, in driving order. */
+        TArray<FVector> Points;
+        double SpeedLimitMps = 50.0 / 3.6;
+        double WidthM = 3.0;
+        double LengthM = 0.0;
+        FString Highway;
+        bool bBridge = false;
+        bool bEnters = false;
+        bool bLeaves = false;
+        bool bMainNetwork = false;
+        bool bDrivable = false;
+        /** Share of the lane on the paving; negative when the file was built without the paving check. */
+        float PavedShare = -1.0f;
+        /** Connectors leaving the lane's end. */
+        TArray<int32> Next;
+    };
+
+    struct FConnector
+    {
+        int32 Id = INDEX_NONE;
+        int64 Node = 0;
+        int32 From = INDEX_NONE;
+        int32 To = INDEX_NONE;
+        ETurn Turn = ETurn::Straight;
+        double MinRadiusM = -1.0;
+        TArray<FVector> Points;
+        double LengthM = 0.0;
+    };
+
+    struct FStop
+    {
+        int32 Lane = INDEX_NONE;
+        uint8 Phase = 0;
+    };
+
+    struct FSignal
+    {
+        int64 Node = 0;
+        FVector At = FVector::ZeroVector;
+        ESignalKind Kind = ESignalKind::Crossing;
+        int64 Junction = 0;
+        TArray<FStop> Stops;
+    };
+
+    struct FNetwork
+    {
+        TArray<FLane> Lanes;
+        TArray<FConnector> Connectors;
+        TArray<FSignal> Signals;
+    };
+
+    /** Plan metres (x east, y south) to Unreal centimetres (X north, Y east), on the ground plane. */
+    inline FVector FromPlan(double East, double South)
+    {
+        return FVector(-South * 100.0, East * 100.0, 0.0);
+    }
+
+    /** Reads the lanes file. False with OutError when it is not one. */
+    MARBURGUMIISHARED_API bool Parse(const FString& Json, FNetwork& OutNetwork, FString& OutError);
+
+    /**
+     * What is inconsistent: ids out of order, a connector naming a lane that is not there or not joining its two lanes'
+     * ends, a lane's Next not matching the connectors that leave it, a signal stopping a lane that does not end at it.
+     * Empty when sound.
+     */
+    MARBURGUMIISHARED_API TArray<FString> Problems(const FNetwork& Network);
+
+    /** The pilot may drive this connector: long enough to join, and not tighter than a car turns comfortably. */
+    MARBURGUMIISHARED_API bool IsComfortable(const FConnector& Connector);
+
+    /** A lane traffic may be put on: drivable through, in the main network and on the paving (where that was checked). */
+    MARBURGUMIISHARED_API bool IsSpawnable(const FLane& Lane);
+}

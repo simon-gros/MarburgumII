@@ -840,8 +840,8 @@ pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, sources: V
         if km > 0.0 { (on / km * 1000.0).round() / 1000.0 } else { 0.0 }
     });
     json!({
-        "format": "marburgum.car_lanes", "version": 1,
-        "description": "Car lanes the traffic pilot drives (ADR-101). Plan metres: x east, y south of Stari most. Right-hand traffic.",
+        "format": "marburgumii.car_lanes", "version": 1,
+        "description": "Car lanes the traffic pilot drives (ADR-101, ADR-102). Plan metres: x east, y south of Stari most. Right-hand traffic.",
         "half_m": half,
         "sources": sources,
         "summary": {
