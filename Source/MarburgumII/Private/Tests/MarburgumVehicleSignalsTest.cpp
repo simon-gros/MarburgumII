@@ -1,4 +1,5 @@
 #include "MarburgumVehicleSignals.h"
+#include "MarburgumPilotLampFit.h"
 #include "MarburgumTrafficDriving.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -36,6 +37,20 @@ bool FMarburgumVehicleSignalsTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Fog lowers target speed without reducing dry grip"), Fog.Speed < Dry.Speed && Fog.Brake == Dry.Brake);
     TestTrue(TEXT("In rain the AI approaches stop lines more cautiously"),
         ApproachSpeed(0, 18, 2.8 * Wet.Brake, 0.45) < ApproachSpeed(0, 18, 2.8 * Dry.Brake, 0.45));
+    using namespace MarburgumII::Vehicles::PilotLampFit;
+    for (const TCHAR* Shell : {GolfShell, MercedesShell})
+    {
+        for (int32 Index = 0; Index < LampCount; ++Index)
+        {
+            FVector Position = FVector::ZeroVector;
+            TestTrue(TEXT("All six pilot lamps have measured shell positions"), Find(Shell, Index, Position));
+            TestTrue(TEXT("Lamps stay at the correct end and side of the shell"),
+                (Index < 2 ? Position.X > 0 : Position.X < 0) && (Index % 2 == 0 ? Position.Y < 0 : Position.Y > 0));
+        }
+    }
+    FVector Fallback(1,2,3);
+    TestFalse(TEXT("An unknown shell leaves the generic fallback intact"), Find(TEXT("OtherShell"), 0, Fallback));
+    TestEqual(TEXT("Untouched generic fallback"), Fallback, FVector(1,2,3));
     return true;
 }
 #endif

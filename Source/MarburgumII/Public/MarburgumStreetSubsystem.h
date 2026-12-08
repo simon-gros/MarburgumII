@@ -190,6 +190,9 @@ private:
     /** Whether the world clock was known at the last update, and the hour's key last logged. */
     bool bClockKnown = false;
     FString LoggedHour;
+#if WITH_DEV_AUTOMATION_TESTS
+    FString LoggedTrafficBudget;
+#endif
     double LastHomeSeconds = -1000.0;
     /** Since the street began (ADR-069): people who went in at a door, came out of one, or were waiting at a stop. */
     int32 WentIn = 0;

@@ -1,8 +1,12 @@
 #include "MarburgumVehicleSmokeSubsystem.h"
+#include "MarburgumTrafficBranchSmoke.h"
+#include "MarburgumTrafficSignalSmoke.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/FileManager.h"
@@ -10,6 +14,7 @@
 #include "HAL/PlatformTime.h"
 #include "MarburgumCharacter.h"
 #include "MarburgumNetworkContract.h"
+#include "MarburgumPedestrian.h"
 #include "MarburgumPlayerController.h"
 #include "MarburgumVehicle.h"
 #include "Misc/CommandLine.h"
@@ -262,6 +267,280 @@ bool UMarburgumVehicleSmokeSubsystem::Tick(float DeltaTime)
         MinSpeed = FMath::Min(MinSpeed, static_cast<double>(Car->GetForwardSpeed()));
     }
 #if WITH_DEV_AUTOMATION_TESTS
+    static const bool bTrafficObserve = FParse::Param(FCommandLine::Get(), TEXT("MB2LentTrafficObserve"));
+    if (bTrafficObserve)
+    {
+        static const bool bSignalCross = FParse::Param(FCommandLine::Get(), TEXT("MB2TemporarySignalCrossing"));
+        namespace SignalSmoke = MarburgumII::TrafficSignalSmoke;
+        static const bool bLeadCar = FParse::Param(FCommandLine::Get(), TEXT("MB2TrafficLeadCar"));
+        static const bool bMappedTaborska = FParse::Param(FCommandLine::Get(), TEXT("MB2MappedTaborskaTraffic"));
+        static const bool bBranch = FParse::Param(FCommandLine::Get(), TEXT("MB2MappedBranchTraffic"));
+        static const bool bMappedLinked = bMappedTaborska && FParse::Param(FCommandLine::Get(), TEXT("MB2MappedTaborskaLinked"));
+        static const bool bPobreska = FParse::Param(FCommandLine::Get(), TEXT("MB2PobreskaTraffic"));
+        static const bool bStreet = FParse::Param(FCommandLine::Get(), TEXT("MB2TaborskaTraffic"));
+        static const bool bRecovery = bPobreska && FParse::Param(FCommandLine::Get(), TEXT("MB2TrafficRecovery"));
+        if (Step == 1 && !bTrafficMotionStarted && MaxSpeed > 1.4)
+        {
+            bTrafficMotionStarted = true;
+            StepSeconds = Now;
+        }
+        // Either client can record the baseline well before the other finishes loading.
+        const double PhaseTimeout = Step == 1 && !bTrafficMotionStarted ? 180.0 : 65.0;
+        if (Now - StepSeconds > PhaseTimeout)
+        {
+            Fail(FString::Printf(TEXT("traffic_observer_timeout step=%d motion_started=%d"), Step, bTrafficMotionStarted ? 1 : 0));
+            return true;
+        }
+        const AMarburgumVehicle* ObservedCar = Car();
+        const FVector At = ObservedCar->GetActorLocation();
+        const float Yaw = ObservedCar->GetActorRotation().Yaw;
+        if ((bLeadCar || bSignalCross) && !TrafficLead.IsValid())
+        {
+            static const FName LeadId(TEXT("legacy_lent_w202_pilot"));
+            for (TActorIterator<AMarburgumVehicle> It(GetWorld()); It; ++It)
+            {
+                if (It->VehicleId == LeadId && (bSignalCross ? FVector2D::DistSquared(FVector2D(It->GetActorLocation()), SignalSmoke::Start(1)) < FMath::Square(150.0) :
+                    FVector::DistSquared2D(It->GetActorLocation(), At) < FMath::Square(3300.0)))
+                {
+                    TrafficLead = *It;
+                    break;
+                }
+            }
+            if (!TrafficLead.IsValid()) { return true; }
+        }
+        if (Step == 0)
+        {
+            if (bSignalCross && FVector2D::DistSquared(FVector2D(At), SignalSmoke::Start(0)) > FMath::Square(150.0)) { return true; }
+            if (bLeadCar || bSignalCross)
+            {
+                if (TrafficLead->GetWheelsOnGround() < 4 || FMath::Abs(TrafficLead->GetForwardSpeed()) > 0.25f) { return true; }
+                TrafficLeadStart = TrafficLead->GetActorLocation();
+            }
+            if (bPobreska && FVector::DistSquared2D(At, FVector(14560, 4500, 0)) > FMath::Square(250.0)) { return true; }
+            if (bMappedTaborska && FVector::DistSquared2D(At, FVector(-13932, 9969, 0)) > FMath::Square(150.0)) { return true; }
+            if (bBranch && FVector::DistSquared2D(At, MarburgumII::TrafficBranchSmoke::ApproachStart) > FMath::Square(150.0)) { return true; }
+            if (ObservedCar->GetWheelsOnGround() < 4 || FMath::Abs(ObservedCar->GetForwardSpeed()) > 0.25f) { return true; }
+            Mark = At;
+            MarkYaw = Yaw;
+            Advance(1, Now);
+            MB2_VEHICLE_SMOKE_LOG("event=traffic_baseline");
+        }
+        const double Travel = FVector::Dist2D(Mark, At);
+        const double Turn = FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, MarkYaw));
+        if (ObservedCar->GetImpactCount() || !ObservedCar->GetOccupants().IsEmpty())
+        {
+            Fail(TEXT("traffic_impact_or_occupied"));
+            return true;
+        }
+        if (bSignalCross)
+        {
+            const AMarburgumVehicle* Other = TrafficLead.Get();
+            if (!Other || Other->GetImpactCount() || !Other->GetOccupants().IsEmpty()) { Fail(TEXT("signal_cross_car_invariant")); return true; }
+            const double EW = SignalSmoke::Station(0, At), NS = SignalSmoke::Station(1, Other->GetActorLocation());
+            const double EHalf = ObservedCar->GetDefinition()->BodyLength * 50;
+            const double NHalf = Other->GetDefinition()->BodyLength * 50;
+            const double NSGap = -SignalSmoke::StopBefore - NS - NHalf;
+            const bool ECleared = EW - EHalf > SignalSmoke::ConflictHalf;
+            const bool NCleared = NS - NHalf > SignalSmoke::ConflictHalf;
+            const bool EOccupied = EW + EHalf > -SignalSmoke::ConflictHalf && !ECleared;
+            const bool NOccupied = NS + NHalf > -SignalSmoke::ConflictHalf && !NCleared;
+            if ((EOccupied && NOccupied) || (!ECleared && NSGap < -10)) { Fail(TEXT("signal_cross_order")); return true; }
+            if (Step == 1)
+            {
+                if (NSGap > 0 && NSGap < 230 && Other->GetWheelsOnGround() == 4 && FMath::Abs(Other->GetForwardSpeed()) < .25)
+                {
+                    if (StillSince < 0) { StillSince = Now; }
+                    if (Now - StillSince >= 1.0)
+                    {
+                        MB2_VEHICLE_SMOKE_LOG("event=signal_hold_observed gap_cm=%.1f", NSGap);
+                        Advance(2, Now);
+                    }
+                }
+                else { StillSince = -1; }
+            }
+            if (Step == 2 && ECleared && NSGap < -10)
+            {
+                MB2_VEHICLE_SMOKE_LOG("event=signal_order_observed");
+                Advance(3, Now);
+            }
+            if (Step == 3 && ECleared && NCleared && FMath::Abs(ObservedCar->GetForwardSpeed()) < .25 && FMath::Abs(Other->GetForwardSpeed()) < .25 &&
+                ObservedCar->GetWheelsOnGround() == 4 && Other->GetWheelsOnGround() == 4)
+            {
+                MB2_VEHICLE_SMOKE_LOG("event=traffic_observed signal_crossing=1 impacts=0");
+                Pass();
+            }
+            return true;
+        }
+        if (bLeadCar)
+        {
+            const AMarburgumVehicle* Lead = TrafficLead.Get();
+            if (!Lead || Lead->GetImpactCount() || !Lead->GetOccupants().IsEmpty())
+            {
+                Fail(TEXT("traffic_lead_missing_hit_or_occupied"));
+                return true;
+            }
+            const double LeadTravel = FVector::Dist2D(TrafficLeadStart, Lead->GetActorLocation());
+            const bool bStopped = FMath::Abs(ObservedCar->GetForwardSpeed()) < .25 && FMath::Abs(Lead->GetForwardSpeed()) < .25;
+            if (Step == 1)
+            {
+                if (bStopped && MaxSpeed > 1.4 && Travel > 1100 && Travel < 2240 && LeadTravel < 50)
+                {
+                    if (StillSince < 0) { StillSince = Now; }
+                    if (Now - StillSince > 1.0)
+                    {
+                        MB2_VEHICLE_SMOKE_LOG("event=traffic_yield_observed travel_cm=%.1f hold_s=%.2f", Travel, Now - StillSince);
+                        Advance(2, Now);
+                        StillSince = -1;
+                    }
+                }
+                else { StillSince = -1; }
+            }
+            else if (Step == 2 && LeadTravel > 1000 && Travel > 2450 && ObservedCar->GetForwardSpeed() > 1.0)
+            {
+                MB2_VEHICLE_SMOKE_LOG("event=traffic_resume_observed travel_cm=%.1f lead_travel_cm=%.1f", Travel, LeadTravel);
+                Advance(3, Now);
+            }
+            else if (Step == 3)
+            {
+                if (bStopped && LeadTravel > 1400 && Travel > 3000 && At.Y < Lead->GetActorLocation().Y - 500.0)
+                {
+                    if (StillSince < 0) { StillSince = Now; }
+                    if (Now - StillSince > 1.5)
+                    {
+                        MB2_VEHICLE_SMOKE_LOG("event=traffic_observed travel_cm=%.1f lead_travel_cm=%.1f impacts=0", Travel, LeadTravel);
+                        Pass();
+                    }
+                }
+                else { StillSince = -1; }
+            }
+            return true;
+        }
+        if (bRecovery)
+        {
+            static const bool bPedestrian = FParse::Param(FCommandLine::Get(), TEXT("MB2PedestrianTrafficCrossing"));
+            if (bPedestrian)
+            {
+                if (!TrafficPedestrian.IsValid())
+                {
+                    static const FName PedestrianId(TEXT("traffic_crossing_fixture"));
+                    for (TActorIterator<AMarburgumPedestrian> It(GetWorld()); It; ++It)
+                    {
+                        if (It->GetNpcId() == PedestrianId && It->GetVitalityPoints() > 0)
+                        {
+                            TrafficPedestrian = *It;
+                            TrafficPedestrianStart = It->GetActorLocation();
+                            TrafficPedestrianVitality = It->GetVitalityPoints();
+                            break;
+                        }
+                    }
+                }
+                if (const auto* Person = TrafficPedestrian.Get())
+                {
+                    if (Person->GetVitalityPoints() != TrafficPedestrianVitality || Person->IsIncapacitatedAuthority())
+                    {
+                        Fail(TEXT("traffic_pedestrian_harmed"));
+                        return true;
+                    }
+                    const double Crossed = TrafficPedestrianStart.X - Person->GetActorLocation().X;
+                    if (!bTrafficPedestrianCrossed && Crossed > 250.0)
+                    {
+                        bTrafficPedestrianCrossed = true;
+                        MB2_VEHICLE_SMOKE_LOG("event=traffic_pedestrian_crossed travel_cm=%.1f vitality=%d", Crossed, TrafficPedestrianVitality);
+                    }
+                }
+            }
+            const double Speed = ObservedCar->GetForwardSpeed();
+            if (Step == 1)
+            {
+                if (MaxSpeed > 1.4 && Travel > 1000 && Travel < 2240 && FMath::Abs(Speed) < 0.25)
+                {
+                    if (StillSince < 0) { StillSince = Now; CarRestAt = At; }
+                    if (FVector::DistSquared2D(At, CarRestAt) > FMath::Square(25.0)) { StillSince = Now; CarRestAt = At; }
+                    if (Now - StillSince >= 1.0)
+                    {
+                        MB2_VEHICLE_SMOKE_LOG("event=traffic_yield_observed travel_cm=%.1f hold_s=%.2f", Travel, Now - StillSince);
+                        Advance(2, Now);
+                        StillSince = -1;
+                    }
+                }
+                else { StillSince = -1; }
+            }
+            else if (Step == 2 && Travel > 2750 && Speed > 1.0 && (!bPedestrian || bTrafficPedestrianCrossed))
+            {
+                MB2_VEHICLE_SMOKE_LOG("event=traffic_resume_observed travel_cm=%.1f speed=%.2f", Travel, Speed);
+                Advance(3, Now);
+            }
+            else if (Step == 3)
+            {
+                if (Travel > 3500 && Turn < 15 && FMath::Abs(Speed) < 0.25)
+                {
+                    if (StillSince < 0) { StillSince = Now; }
+                    if (Now - StillSince > 1.5)
+                    {
+                        MB2_VEHICLE_SMOKE_LOG("event=traffic_observed travel_cm=%.1f turn_deg=%.1f peak_speed=%.2f impacts=0", Travel, Turn, MaxSpeed);
+                        Pass();
+                    }
+                }
+                else { StillSince = -1; }
+            }
+            return true;
+        }
+        if (Step == 1 && MaxSpeed > 1.4 && Travel > ((bMappedTaborska || bPobreska || bBranch) ? 2000 : (bStreet ? 1000 : 400)))
+        {
+            if (AMarburgumPlayerController* Local = Controller.Get(); Local && Local->PlayerCameraManager)
+            {
+                const FRotator Facing = (At - Local->PlayerCameraManager->GetCameraLocation()).Rotation();
+                Local->SetControlRotation(Facing);
+            }
+            Shot(TEXT("ai-moving"));
+            Advance(2, Now);
+        }
+        if (bMappedLinked && Step == 2 && TrafficSeamCount < 2)
+        {
+            static const FVector Seams[] = {FVector(-12272, 5137, 0), FVector(-10804, 2434, 0)};
+            const FVector& Seam = Seams[TrafficSeamCount];
+            // Witness a moving, grounded car just beyond the seam, not only the two endpoints.
+            if (At.Y < Seam.Y - 30.0 && FVector::DistSquared2D(At, Seam) < FMath::Square(240.0) &&
+                ObservedCar->GetWheelsOnGround() == 4 && ObservedCar->GetForwardSpeed() > 1.4)
+            {
+                ++TrafficSeamCount;
+                MB2_VEHICLE_SMOKE_LOG("event=lane_handoff_observed index=%d speed_mps=%.2f", TrafficSeamCount, ObservedCar->GetForwardSpeed());
+            }
+        }
+        const double EndGap = bMappedTaborska ? FVector::Dist2D(At, FVector(-10323, 1063, 0)) : 0.0;
+        int32 ObservedBranch = INDEX_NONE;
+        if (bBranch && Travel > 3000 && ObservedCar->GetWheelsOnGround() == 4)
+        {
+            using namespace MarburgumII::TrafficBranchSmoke;
+            for (int32 I = 0; I < 2; ++I)
+            {
+                const FVector Out = (Ends[I] - TurnEnds[I]).GetSafeNormal2D();
+                const FVector Delta = Ends[I] - At;
+                const double Along = FVector::DotProduct(Delta, Out);
+                if (Along >= 200 && Along <= 430 && FMath::Abs(FVector::CrossProduct(Delta, Out).Z) <= 100)
+                {
+                    ObservedBranch = ObservedBranch == INDEX_NONE ? I : INDEX_NONE;
+                }
+            }
+        }
+        const bool bReachedEnd = bBranch ? ObservedBranch != INDEX_NONE : bMappedTaborska ? Travel > 9000 && EndGap >= 200 && EndGap <= 430 && (!bMappedLinked || TrafficSeamCount == 2) :
+            Travel > (bPobreska ? 3500 : (bStreet ? 1800 : 550)) && (bPobreska ? Turn < 15 : Turn > 12);
+        if (Step == 2 && bReachedEnd && FMath::Abs(ObservedCar->GetForwardSpeed()) < 0.25f)
+        {
+            if (StillSince < 0) { StillSince = Now; }
+            if (Now - StillSince > 1.5)
+            {
+                if (bBranch)
+                {
+                    MB2_VEHICLE_SMOKE_LOG("event=branch_observed edge=%d", MarburgumII::TrafficBranchSmoke::ExitEdges[ObservedBranch]);
+                }
+                MB2_VEHICLE_SMOKE_LOG("event=traffic_observed travel_cm=%.1f turn_deg=%.1f peak_speed=%.2f impacts=0", Travel, Turn, MaxSpeed);
+                Pass();
+            }
+        }
+        else { StillSince = -1; }
+        return true;
+    }
     static const bool bFireObserve = FParse::Param(FCommandLine::Get(), TEXT("MB2VehicleFireObserve"));
     if (bFireObserve)
     {

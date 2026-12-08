@@ -7,6 +7,7 @@
 
 class AMarburgumCharacter;
 class AMarburgumPlayerController;
+class AMarburgumPedestrian;
 class AMarburgumVehicle;
 
 /**
@@ -86,6 +87,14 @@ private:
     double ShotRequestedSeconds = 0.0;
     double FireStageEnteredAt = 0.0;
     int32 FireStageCaptured = 0;
+    TWeakObjectPtr<AMarburgumPedestrian> TrafficPedestrian;
+    FVector TrafficPedestrianStart = FVector::ZeroVector;
+    int32 TrafficPedestrianVitality = 0;
+    bool bTrafficPedestrianCrossed = false;
+    bool bTrafficMotionStarted = false;
+    int32 TrafficSeamCount = 0;
+    TWeakObjectPtr<AMarburgumVehicle> TrafficLead;
+    FVector TrafficLeadStart = FVector::ZeroVector;
     bool bDone = false;
     TArray<FString> Problems;
 };

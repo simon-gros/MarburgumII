@@ -89,8 +89,8 @@ packaged_sha="$(sed -n 's/^build_git_sha=//p' "$out/build-stamp.txt")"
 schema="$(sed -n 's/.*WorldStoreSchemaVersion = \([0-9][0-9]*\).*/\1/p' \
     Source/MarburgumIIShared/Public/MarburgumGameplayContract.h | head -1)"
 echo "world_store_schema=$schema" | tee -a "$out/identity.txt"
-if [[ "$schema" != 6 ]]; then
-    record preflight FAIL 1 "world store schema is $schema, want 6" ""
+if [[ "$schema" != 7 ]]; then
+    record preflight FAIL 1 "world store schema is $schema, want 7" ""
     echo "Result: FAIL — world store schema" | tee -a "$summary"
     exit 1
 fi

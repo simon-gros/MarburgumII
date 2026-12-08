@@ -9,6 +9,10 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "MarburgumGameState.h"
+#include "MarburgumPilotLampFit.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UObject/Package.h"
 #include "MarburgumStreetLights.h"
 #include "MarburgumVehicleSignals.h"
 #include "Sound/SoundBase.h"
@@ -40,7 +44,7 @@ void AMarburgumVehicle::UpdateSignalsAuthority(bool bActive, double ForwardSpeed
 
 void AMarburgumVehicle::SetVehicleLamp(int32 Index, float Intensity)
 {
-    constexpr int32 LampCount = 6;
+    using namespace MarburgumII::Vehicles::PilotLampFit;
     if (VehicleLamps.IsEmpty()) { VehicleLamps.SetNum(LampCount); }
     if (!VehicleLamps[Index] && Intensity > 0.f)
     {
@@ -71,15 +75,25 @@ void AMarburgumVehicle::SetVehicleLamp(int32 Index, float Intensity)
         const UStaticMesh* Mesh = Shell->GetStaticMesh();
         const UStaticMeshSocket* Socket = Mesh ? Mesh->FindSocket(SocketNames[Index]) : nullptr;
         const double End = Definition->BodyLength * 50.0 + 6.0;
-        const FVector Fallback(bHead ? End : -End, Side * Definition->BodyWidth * (bReverse ? 25.0 : 38.0), bHead ? 62.0 : 57.0);
+        FVector Position(bHead ? End : -End, Side * Definition->BodyWidth * (bReverse ? 25.0 : 38.0), bHead ? 62.0 : 57.0);
+        if (Socket) { Position = Socket->RelativeLocation; }
+        const bool bPilotFit = !Socket && Mesh && Find(Mesh->GetOutermost()->GetName(), Index, Position);
         Lamp->SetupAttachment(Shell);
-        Lamp->SetRelativeLocation(Socket ? Socket->RelativeLocation : Fallback);
+        Lamp->SetRelativeLocation(Position);
         Lamp->SetMobility(EComponentMobility::Movable);
         Lamp->SetCastShadows(false);
         Lamp->SetMaxDrawDistance(bHead ? 6500.f : 3300.f);
         Lamp->SetIntensity(Intensity);
         Lamp->RegisterComponent();
         VehicleLamps[Index] = Lamp;
+#if WITH_DEV_AUTOMATION_TESTS
+        static const bool bLogPilotFit = FParse::Param(FCommandLine::Get(), TEXT("MB2PilotLampEvidence"));
+        if (bLogPilotFit && (Socket || bPilotFit))
+        {
+            UE_LOG(LogTemp, Display, TEXT("MB2PILOTLAMP vehicle=%s lamp=%s fit=%s position=%s"),
+                *VehicleId.ToString(), SocketNames[Index], Socket ? TEXT("socket") : TEXT("measured"), *Position.ToString());
+        }
+#endif
     }
     else if (ULocalLightComponent* Lamp = VehicleLamps[Index])
     {

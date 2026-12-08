@@ -62,7 +62,11 @@ function Start-DoorServer([string]$Log) {
     $role = Start-SmokeRole -Target $targets.Server -Log $Log -Arguments (@($map, "-port=$port",
             "-MB2WorldStore=$(Join-Path $outDir 'world-store.json')", '-MB2Weather=clear_dry',
             '-MB2Clock=2026-06-18T10:00:00Z', '-MB2DoorStarts', "-MB2DoorTour=$away") + $commonArgs)
-    if (Wait-SmokeLog $Log "MB2SMOKE role=server event=ready .* port=$port " 120 $role) { return $role }
+    if (Wait-SmokeLog $Log "MB2SMOKE role=server event=ready .* port=$port " 120 $role) {
+        # Lent loads its World Partition content after the ready line; clients connecting before the first frame time out.
+        [void](Wait-SmokeServerFrame $Log 120 $role)
+        return $role
+    }
     $alive = $role.Alive
     Stop-SmokeRole $role 0
     if ($alive) { Write-Warn "Server did not become ready; see $Log" } else { Write-Warn "Server exited before becoming ready; see $Log" }

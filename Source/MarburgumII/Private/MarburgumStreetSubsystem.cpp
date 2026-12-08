@@ -15,6 +15,9 @@
 #include "MarburgumNetworkContract.h"
 #include "MarburgumPedestrian.h"
 #include "MarburgumVehicle.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "MarburgumTrafficDensity.h"
+#endif
 #include "MarburgumWater.h"
 #include "MarburgumWorldClock.h"
 #include "MarburgumWorldLoading.h"
@@ -1169,12 +1172,20 @@ void UMarburgumStreetSubsystem::UpdateHour(double Time)
     FString ZoneList;
     TArray<float> Shares;
     Shares.SetNum(Viewers.Num());
+#if WITH_DEV_AUTOMATION_TESTS
+    static const bool bTraceTraffic = FParse::Param(FCommandLine::Get(), TEXT("MB2TrafficBudgetTrace"));
+    const auto TrafficHour = MarburgumII::TrafficDensity::FTrafficHour::At(ClockWeekday, ClockHour);
+    MarburgumII::TrafficDensity::FTrafficBudget TrafficBudget(TrafficHour, !Graph.GetNodes().IsEmpty());
+#endif
     for (int32 Index = 0; Index < Viewers.Num(); ++Index)
     {
         const int32 Node = ZoneNodeFor(Viewers[Index]);
         const EZone Zone = Node == INDEX_NONE ? EZone::Rural : static_cast<EZone>(Graph.GetNodes()[Node].Zone);
         const FStreetHour ViewerHour = StreetHourAt(ClockWeekday, ClockHour, Zone);
         Shares[Index] = ViewerHour.Density * Weather;
+#if WITH_DEV_AUTOMATION_TESTS
+        if (bTraceTraffic) { TrafficBudget.AddViewer(Zone, Node != INDEX_NONE); }
+#endif
         ZoneList += FString::Printf(TEXT("%s%s"), Index ? TEXT(",") : TEXT(""), ZoneNames[static_cast<int32>(ViewerHour.Zone)]);
         if (Index == 0)
         {
@@ -1224,6 +1235,19 @@ void UMarburgumStreetSubsystem::UpdateHour(double Time)
         }
     }
 
+#if WITH_DEV_AUTOMATION_TESTS
+    if (bTraceTraffic && GetWorld()->GetNetMode() == NM_DedicatedServer)
+    {
+        const FString Key = FString::Printf(TEXT("clock=%d period=%s weekend=%d viewers=%d zones=%s target=%d mode=preview_only"),
+            bClockKnown, PeriodNames[static_cast<int32>(TrafficHour.Period)], TrafficHour.bWeekend, Viewers.Num(),
+            ZoneList.IsEmpty() ? TEXT("-") : *ZoneList, TrafficBudget.Target());
+        if (Key != LoggedTrafficBudget)
+        {
+            LoggedTrafficBudget = Key;
+            UE_LOG(LogMarburgumNet, Display, TEXT("MB2TRAFFIC role=server event=budget_preview %s"), *Key);
+        }
+    }
+#endif
     // Logged when the period, the day, a player's street or the number changes, not every step.
     const FString Key = FString::Printf(TEXT("%d/%d/%d/%d/%s"), static_cast<int32>(Hour.Period), Hour.Weekday, TargetPeople, bClockKnown ? 1 : 0, *ZoneList);
     if (Key == LoggedHour)

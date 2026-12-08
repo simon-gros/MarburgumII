@@ -1,6 +1,7 @@
 #include "MarburgumVehicle.h"
 #include "MarburgumImportedVehicleTuning.h"
 #include "MarburgumTrafficDriving.h"
+#include "Misc/Crc.h"
 #include "MarburgumTrafficRoute.h"
 #include "Components/SplineComponent.h"
 
@@ -288,6 +289,9 @@ void AMarburgumVehicle::Tick(float DeltaSeconds)
         PruneOccupantsAuthority();
         StepTrafficAuthority();
         StepPhysicsAuthority(DeltaSeconds);
+#if WITH_DEV_AUTOMATION_TESTS
+        TickLentTrafficFixture();
+#endif
     }
     else
     {
@@ -657,6 +661,8 @@ void AMarburgumVehicle::StepTrafficAuthority()
         // Seat entry already clears the preceding inputs. Never overwrite human input here.
         bTrafficControlling = false;
         NextTrafficUpdateAt = 0.0;
+        TrafficChosenFrom.Reset();
+        TrafficChosenExit.Reset();
         return;
     }
 
@@ -676,6 +682,8 @@ void AMarburgumVehicle::StepTrafficAuthority()
         if (bTrafficControlling) { SetIntent({}); }
         bTrafficControlling = false;
         NextTrafficUpdateAt = 0.0;
+        TrafficChosenFrom.Reset();
+        TrafficChosenExit.Reset();
         return;
     }
     if (Now < NextTrafficUpdateAt) { return; }
@@ -683,27 +691,90 @@ void AMarburgumVehicle::StepTrafficAuthority()
     bTrafficControlling = true;
 
     const FVehicleDefinition* Definition = GetDefinition();
-    const double Length = Lane->GetSplineLength();
+    double Length = Lane->GetSplineLength();
     if (!Definition || Length < 4.0 * Cm || Lane->GetNumberOfSplinePoints() < 2) { SetIntent({}); return; }
     const auto& Profile = Profiles[FMath::Clamp(static_cast<int32>(TrafficProfile), 0, static_cast<int32>(UE_ARRAY_COUNT(Profiles)) - 1)];
     const FVector Origin = Body->GetComponentLocation();
-    const double Along = Lane->GetDistanceAlongSplineAtLocation(Origin, ESplineCoordinateSpace::World);
+    constexpr auto Space = ESplineCoordinateSpace::World;
+    const FVector Forward = Body->GetForwardVector().GetSafeNormal2D();
+    const auto ChosenExit = [this]() -> AMarburgumTrafficRoute*
+    {
+        if (TrafficChosenFrom.Get() != TrafficRoute)
+        {
+            TrafficChosenFrom = TrafficRoute;
+            const uint32 Seed = HashCombine(FCrc::StrCrc32(*VehicleId.ToString()), TrafficLaneTransitions);
+            FRandomStream Random(static_cast<int32>(Seed));
+            TrafficChosenExit = TrafficRoute->ChooseExit(Random);
+        }
+        auto* Exit = TrafficChosenExit.Get();
+        return TrafficRoute->CanJoin(Exit) ? Exit : nullptr;
+    };
+    double Along = Lane->GetDistanceAlongSplineAtLocation(Origin, Space);
+    AMarburgumTrafficRoute* Exit = ChosenExit();
+    if (Exit && Length - Along <= 5.0)
+    {
+        const FVector Seam = Lane->GetLocationAtDistanceAlongSpline(Length, Space);
+        const FVector Across = (Exit->Lane->GetLocationAtDistanceAlongSpline(100, Space) -
+            Exit->Lane->GetLocationAtDistanceAlongSpline(0, Space)).GetSafeNormal2D();
+        const FVector Delta = Origin - Seam;
+        if (FVector::DistSquared2D(Origin, Seam) <= FMath::Square(350.0) &&
+            FMath::Abs(FVector::CrossProduct(Across, Delta).Z) <= 125.0 && FVector::DotProduct(Forward, Across) >= 0.75)
+        {
+            TrafficRoute = Exit;
+            ++TrafficLaneTransitions;
+            Lane = TrafficRoute->Lane;
+            Length = Lane->GetSplineLength();
+            Along = Lane->GetDistanceAlongSplineAtLocation(Origin, Space);
+            Exit = ChosenExit();
+        }
+        else
+        {
+            SetIntent({});
+            return;
+        }
+    }
+    const USplineComponent* ExitLane = Exit ? Exit->Lane.Get() : nullptr;
+    const double ExitLength = ExitLane ? ExitLane->GetSplineLength() : 0.0;
     const auto RouteDistance = [Length, Lane](double Distance)
     {
-        return static_cast<float>(Lane->IsClosedLoop() ? FMath::Fmod(Distance, Length) : FMath::Min(Distance, Length));
+        if (!Lane->IsClosedLoop()) { return static_cast<float>(FMath::Clamp(Distance, 0.0, Length)); }
+        const double Wrapped = FMath::Fmod(Distance, Length);
+        return static_cast<float>(Wrapped < 0.0 ? Wrapped + Length : Wrapped);
     };
-    const auto Point = [Lane, &RouteDistance](double Distance)
+    const auto Point = [Lane, ExitLane, ExitLength, Length, &RouteDistance](double Distance)
     {
+        if (ExitLane && Distance > Length)
+        {
+            return ExitLane->GetLocationAtDistanceAlongSpline(FMath::Min(Distance - Length, ExitLength), Space);
+        }
         return Lane->GetLocationAtDistanceAlongSpline(RouteDistance(Distance), ESplineCoordinateSpace::World);
     };
-    const auto Direction = [Lane, &RouteDistance](double Distance)
+    const auto Direction = [Lane, ExitLane, ExitLength, Length, &RouteDistance, &Point](double Distance)
     {
-        return Lane->GetDirectionAtDistanceAlongSpline(RouteDistance(Distance), ESplineCoordinateSpace::World).GetSafeNormal2D();
+        if (ExitLane && Distance > Length)
+        {
+            const double D = FMath::Min(Distance, Length + ExitLength);
+            return (Point(D + 50.0) - Point(D - 50.0)).GetSafeNormal2D();
+        }
+        const FVector Tangent = Lane->GetDirectionAtDistanceAlongSpline(RouteDistance(Distance), ESplineCoordinateSpace::World).GetSafeNormal2D();
+        // A clamped endpoint can have no tangent: take a short one-sided chord there.
+        constexpr double ChordHalfLength = 50.0;
+        return Tangent.IsNearlyZero() ? (Point(Distance + ChordHalfLength) - Point(Distance - ChordHalfLength)).GetSafeNormal2D() : Tangent;
     };
-    const FVector Forward = Body->GetForwardVector().GetSafeNormal2D();
+#if WITH_DEV_AUTOMATION_TESTS
+    const bool bFixtureSample = FixtureStartAt >= 0 && !bFixtureFinished && Now - LastFixturePlanLogAt >= 2.0;
+    if (bFixtureSample) { LastFixturePlanLogAt = Now; }
+#endif
     if (FVector::Dist2D(Origin, Point(Along)) > 3.5 * Cm || FVector::DotProduct(Forward, Direction(Along)) < 0.1)
     {
         // Do not reverse, U-turn, or accelerate onto an adjacent lane.
+#if WITH_DEV_AUTOMATION_TESTS
+        if (bFixtureSample)
+        {
+            UE_LOG(LogTemp, Display, TEXT("MB2TRAFFIC role=server event=plan_hold offset_cm=%.1f alignment=%.2f"),
+                FVector::Dist2D(Origin, Point(Along)), FVector::DotProduct(Forward, Direction(Along)));
+        }
+#endif
         SetIntent({});
         return;
     }
@@ -718,8 +789,14 @@ void AMarburgumVehicle::StepTrafficAuthority()
     if (!FMath::IsFinite(Speed) || Speed < -1.0 || Decel < 0.1) { SetIntent({}); return; }
     const double Ahead = FMath::Clamp(FMath::Square(Speed) / (2.0 * Decel) + FMath::Abs(Speed) * Reaction + 8.0, 12.0, 65.0);
     double TargetSpeed = FMath::Clamp(TrafficRoute->SpeedLimit, 1.0, Profile.CruiseSpeed) * Conditions.Speed;
-    const double Remaining = (Length - Along) / Cm;
-    if (!Lane->IsClosedLoop())
+    const double ToSeam = (Length - Along) / Cm;
+    const double Remaining = ToSeam + ExitLength / Cm;
+    if (Exit)
+    {
+        const double ExitLimit = FMath::Clamp(Exit->SpeedLimit, 1.0, Profile.CruiseSpeed) * Conditions.Speed;
+        TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(ExitLimit, ToSeam, Decel, Reaction));
+    }
+    if (!Lane->IsClosedLoop() && !(ExitLane && ExitLane->IsClosedLoop()))
     {
         TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, Remaining - Definition->BodyLength * 0.5 - 1.0, Decel, Reaction));
     }
@@ -743,6 +820,24 @@ void AMarburgumVehicle::StepTrafficAuthority()
     const FVector Raise(0, 0, 70.0); // Route spline is authored at road surface.
     const double Front = Definition->BodyLength * 0.5;
     bool bEmergencyStop = false;
+    const auto ApplySignal = [&](const AMarburgumTrafficRoute* Route, double BeforeStart, double RouteLength, bool bWrap)
+    {
+        const double StopLine = Route->StopLineDistance;
+        if (!IsValid(Route->Signal) || StopLine <= 0.0 || StopLine >= RouteLength) { return; }
+        double ToLine = (BeforeStart + StopLine) / Cm;
+        if (bWrap && ToLine < 0.0) { ToLine += RouteLength / Cm; }
+        const double FrontGap = ToLine - Front;
+        constexpr double LineBuffer = 0.75;
+        const auto Aspect = Route->Signal->AspectAt(Route->SignalAxis, Now);
+        if (AMarburgumTrafficSignal::ShouldStop(Aspect, FrontGap, Speed, Decel, Reaction))
+        {
+            TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, FrontGap - LineBuffer, Decel, Reaction));
+            bEmergencyStop |= FrontGap <= LineBuffer || FMath::Square(FMath::Max(0.0, Speed)) >
+                2.0 * Decel * FMath::Max(0.0, FrontGap - LineBuffer);
+        }
+    };
+    ApplySignal(TrafficRoute, -Along, Length, Lane->IsClosedLoop());
+    if (Exit) { ApplySignal(Exit, Length - Along, ExitLength, false); }
     for (double Offset = FMath::Min(Front, RouteAhead); Offset < RouteAhead; Offset += SampleStep)
     {
         const FVector RouteStart = Point(Along + Offset * Cm);
@@ -753,15 +848,30 @@ void AMarburgumVehicle::StepTrafficAuthority()
         if (GetWorld()->SweepSingleByObjectType(Hit, Start, End, Facing, Objects, Probe, Query))
         {
             const double Gap = FMath::Max(0.0, Offset - Front + Hit.Distance / Cm);
+#if WITH_DEV_AUTOMATION_TESTS
+            if (bFixtureSample)
+            {
+                UE_LOG(LogTemp, Display, TEXT("MB2TRAFFIC role=server event=plan_obstacle actor=%s component=%s gap_m=%.2f at=%s"),
+                    *GetNameSafe(Hit.GetActor()), *GetNameSafe(Hit.GetComponent()), Gap, *Hit.ImpactPoint.ToString());
+            }
+#endif
             TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, Gap - Profile.StopClearance, Decel, Reaction));
-            bEmergencyStop = Gap <= Profile.StopClearance || FMath::Square(Speed) > 2.0 * Decel * FMath::Max(0.0, Gap - Profile.StopClearance);
+            bEmergencyStop |= Gap <= Profile.StopClearance || FMath::Square(Speed) > 2.0 * Decel * FMath::Max(0.0, Gap - Profile.StopClearance);
             break;
         }
     }
     const FVector Aim = Point(Along + FMath::Clamp(4.0 + FMath::Abs(Speed) * 0.4, 4.0, 10.0) * Cm);
     const FVector LocalAim = Body->GetComponentTransform().InverseTransformPositionNoScale(Aim);
     const double HeadingDegrees = FMath::RadiansToDegrees(FMath::Atan2(LocalAim.Y, LocalAim.X));
-    SetIntent(Pedals(Speed, TargetSpeed, bEmergencyStop), HeadingDegrees / FMath::Max(1.0, Definition->SteeringAngle));
+    const FPedals Input = Pedals(Speed, TargetSpeed, bEmergencyStop);
+#if WITH_DEV_AUTOMATION_TESTS
+    if (bFixtureSample)
+    {
+        UE_LOG(LogTemp, Display, TEXT("MB2TRAFFIC role=server event=plan_intent distance_cm=%.1f speed=%.2f target=%.2f throttle=%.2f brake=%.2f"),
+            Along, Speed, TargetSpeed, Input.Throttle, Input.Brake);
+    }
+#endif
+    SetIntent(Input, HeadingDegrees / FMath::Max(1.0, Definition->SteeringAngle));
 }
 
 // ---- Seats ----

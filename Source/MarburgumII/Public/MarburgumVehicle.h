@@ -211,6 +211,25 @@ protected:
 
 private:
     void StepTrafficAuthority();
+#if WITH_DEV_AUTOMATION_TESTS
+    void TickLentTrafficFixture();
+    double FixtureStartAt = -1;
+    double FixtureStillAt = -1;
+    double LastFixturePlanLogAt = -1000;
+    bool bFixtureFinished = false;
+    double FixtureSignalEntries[2] = {-1, -1};
+    double FixtureSignalClears[2] = {-1, -1};
+    double FixtureSignalRedGap = 0;
+    TWeakObjectPtr<AMarburgumTrafficRoute> FixturePendingRoute;
+    TArray<TWeakObjectPtr<AMarburgumTrafficRoute>> FixtureMappedSections;
+    int32 FixtureMappedSectionIndex = 0;
+    TWeakObjectPtr<AActor> FixtureBlocker;
+    bool bFixtureBlockerCleared = false;
+    bool bFixtureCrossingStarted = false;
+    int32 FixturePedestrianVitality = 0;
+    double FixtureCrossingReleaseAt = -1.0;
+    bool bFixturePassedBlocker = false;
+#endif
     bool IsVehicleWrecked() const;
     void UpdateSignalsAuthority(bool bActive, double ForwardSpeed, uint8 BrokenLamps);
     void UpdateVehiclePresentation(float DeltaSeconds);
@@ -233,6 +252,9 @@ private:
     float PresentedEnginePitch = 0.9f;
     bool bTrafficControlling = false;
     double NextTrafficUpdateAt = 0.0;
+    TWeakObjectPtr<AMarburgumTrafficRoute> TrafficChosenFrom;
+    TWeakObjectPtr<AMarburgumTrafficRoute> TrafficChosenExit;
+    uint32 TrafficLaneTransitions = 0;
 
     mutable FName CachedTuningId;
     mutable const MarburgumII::Vehicles::FVehicleDefinition* CachedTuningBase = nullptr;

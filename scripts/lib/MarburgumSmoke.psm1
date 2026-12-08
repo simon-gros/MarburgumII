@@ -523,11 +523,17 @@ function Start-SmokeServer {
         if (-not $alive) { Exit-Failure "Server exited before becoming ready; see $Log" }
         Exit-Failure "Server did not become ready on port $Port within $ReadySeconds s; see $Log"
     }
-    # The ready line is logged from BeginPlay, before an uncooked (editor) server has finished loading World Partition
-    # content: it can sit at frame 0 for most of a minute, longer than a client's 20 s connection timeout. Wait for the
-    # first logged frame after 0 (bounded by the same budget; a server that never logs a later frame is not held up).
-    [void](Wait-SmokeLog $Log '^\[[^\]]+\]\[\s*[1-9][0-9]*\]' $ReadySeconds $role)
+    [void](Wait-SmokeServerFrame $Log $ReadySeconds $role)
     $role
+}
+
+<#
+  The ready line is logged from BeginPlay, before the server has finished loading World Partition content: on
+  /Game/World/lent it sits at frame 0 for 20-60 s, staged or editor, longer than a client's 20 s connection timeout.
+  Waits for the first logged frame after 0 (bounded; a server that never logs a later frame is not held up further).
+#>
+function Wait-SmokeServerFrame([string]$Log, [double]$TimeoutSeconds = 180, $Role = $null) {
+    Wait-SmokeLog $Log '^\[[^\]]+\]\[\s*[1-9][0-9]*\]' $TimeoutSeconds $Role
 }
 
 <# A GPU device that failed to come up before connecting (the bash runners' Vulkan retry; D3D12 on Windows). #>

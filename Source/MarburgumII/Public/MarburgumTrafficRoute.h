@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "MarburgumTrafficSignal.h"
 #include "MarburgumTrafficRoute.generated.h"
 
 class USplineComponent;
@@ -20,4 +21,24 @@ public:
 
     UPROPERTY(EditAnywhere, Category = "Traffic", meta = (ClampMin = "1.0", ClampMax = "25.0", Units = "m/s"))
     double SpeedLimit = 12.0;
+
+    /** Ordered, directed exits through authored lane connectors. Closed loops ignore exits. */
+    UPROPERTY(EditInstanceOnly, Category = "Traffic|Routing")
+    TArray<TObjectPtr<AMarburgumTrafficRoute>> Exits;
+
+    UPROPERTY(EditInstanceOnly, Category = "Traffic|Routing")
+    bool bAmbientPreferred = true;
+
+    AMarburgumTrafficRoute* ChooseExit(FRandomStream& Random) const;
+    bool CanJoin(const AMarburgumTrafficRoute* Next) const;
+
+    UPROPERTY(EditAnywhere, Category = "Traffic|Signal")
+    TObjectPtr<AMarburgumTrafficSignal> Signal;
+
+    UPROPERTY(EditAnywhere, Category = "Traffic|Signal")
+    EMarburgumSignalAxis SignalAxis = EMarburgumSignalAxis::EastWest;
+
+    /** Distance along this spline to the painted line, not the desired vehicle center. */
+    UPROPERTY(EditAnywhere, Category = "Traffic|Signal", meta = (ClampMin = "0", Units = "cm"))
+    double StopLineDistance = 0.0;
 };

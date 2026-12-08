@@ -127,8 +127,8 @@ $schemaMatch = Get-SmokeLogLines (Join-Path $repoRoot 'Source\MarburgumIIShared\
     ForEach-Object { [regex]::Match($_, '.*WorldStoreSchemaVersion = ([0-9][0-9]*).*') } | Where-Object { $_.Success } | Select-Object -First 1
 $schema = ''; if ($schemaMatch) { $schema = $schemaMatch.Groups[1].Value }
 Write-Tee $identity @("world_store_schema=$schema")
-if ($schema -ne '6') {
-    Write-Record 'preflight' 'FAIL' '1' "world store schema is $schema, want 6" ''
+if ($schema -ne '7') {
+    Write-Record 'preflight' 'FAIL' '1' "world store schema is $schema, want 7" ''
     Write-Tee $summary @('Result: FAIL — world store schema')
     exit 1
 }

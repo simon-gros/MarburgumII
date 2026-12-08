@@ -92,6 +92,9 @@ public:
      * The first node is where they already stand.
      */
     void SetScriptedRoute(const TArray<int32>& Nodes);
+#if WITH_DEV_AUTOMATION_TESTS
+    void SetTrafficFixtureGoal(const FVector& Goal);
+#endif
     bool IsScriptedRoute() const { return bScriptedRoute; }
     bool IsScriptedDone() const { return bScriptedDone; }
     int32 GetWalkEdge() const { return Edge; }
@@ -167,6 +170,9 @@ private:
 
     // ---- Server ----
 
+#if WITH_DEV_AUTOMATION_TESTS
+    TOptional<FVector> TrafficFixtureGoal;
+#endif
     TWeakObjectPtr<UMarburgumStreetSubsystem> StreetRef;
     int32 Serial = 0;
     MarburgumII::Street::EPersonality Personality = MarburgumII::Street::EPersonality::Norm;

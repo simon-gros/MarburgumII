@@ -169,6 +169,14 @@ void AMarburgumPedestrian::SetPace(float CentimetresPerSecond)
     GetCharacterMovement()->MaxWalkSpeed = CentimetresPerSecond;
 }
 
+#if WITH_DEV_AUTOMATION_TESTS
+void AMarburgumPedestrian::SetTrafficFixtureGoal(const FVector& Goal)
+{
+    TrafficFixtureGoal = Goal;
+    SetPace(85.f);
+}
+#endif
+
 // ---- Thinking ----
 
 void AMarburgumPedestrian::Think()
@@ -181,6 +189,17 @@ void AMarburgumPedestrian::Think()
     LastThinkLocation = Here;
     bLastStepFailed = bWasWalking && MovedCm < GetCharacterMovement()->MaxWalkSpeed * TickSeconds * 0.2;
 
+#if WITH_DEV_AUTOMATION_TESTS
+    if (TrafficFixtureGoal.IsSet() && !IsIncapacitatedAuthority())
+    {
+        if (FVector::DistSquared2D(Here, TrafficFixtureGoal.GetValue()) > FMath::Square(16.0))
+        {
+            WalkTo(TrafficFixtureGoal.GetValue());
+        }
+        else { Stop(); }
+        return;
+    }
+#endif
     UMarburgumStreetSubsystem* S = Street();
     if (!S)
     {

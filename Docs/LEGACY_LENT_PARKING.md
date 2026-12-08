@@ -26,6 +26,20 @@ For this checkpoint's Windows editor smoke, use `scripts/vehicle-smoke-windows.p
 
 See [vehicle source art](../SourceArt/Vehicles/Maribor1990s/README.md) for the draft roster and the supplemental estate candidate. The Golf and W202 pilot importers read split GLBs from `Saved/VehicleGeneration/Maribor1990s/drivable`; if recreating those pilots, copy the corresponding tracked split GLBs to that location. The estate pilot reads its tracked GLB directly. An ordinary checkout already has the saved actors and their UE packages through Git LFS.
 
+## Van envelope screen
+
+The read-only `probelegacyvans` pass (`Saved/LegacyParking/van-envelope-probe-20261207T170948Z.log`) used each row's measured length and width at its original pose. Height (1.95 m), seat geometry and the proportions used to scale wheelbase and track came from the generic van definition, not an identified or fitted vehicle. All three cleared the parked checks; none cleared the straight drive-away check:
+
+| Source | Recorded envelope | First drive-away failure |
+| --- | --- | --- |
+| `m_251_-132` | 5.01 × 1.85 m | Full-body sweep hit `StaticMeshActor_28` at 6.50 m |
+| `m_251_-129` | 5.06 × 1.84 m | Full-body sweep hit the same actor at 6.45 m |
+| `m_-235_146` | 5.83 × 1.80 m | Tyre track failed the grade check at 1 m (normal Z 0.960 vs minimum 0.965) |
+
+The follow-up steered audit (`Saved/LegacyParking/van-curved-audit-20261207T171924Z.log`) tested 19 paths per pose, using the same four-wheel and full-body checks as the Yugo audit with the van envelopes. None of the 57 paths passed. The two shorter sites reached at most 6.75 m and 6.50 m respectively, both blocked by building mesh `w101713238`; other routes failed wheel-step or cross-slope checks. Every path from the 5.83 m site failed the tyre slope check by 0.25 m. No map packages changed.
+
+A standard long-wheelbase T4 is about 5.11 m long with a 3.32 m wheelbase ([specification summary](https://en.wikipedia.org/wiki/Volkswagen_Transporter_(T4))). Its length is close to the first two envelopes but is not evidence of their original model; the 5.83 m row should not be treated as a standard T4 fit. No van was fitted or saved. The map and generated asset hashes were unchanged.
+
 ## Original smoke, fire and explosion assets
 
 Epic Starter Content source packages are not distributed in this public repository. If you have the matching local Unreal Engine 5.8.4 sample, run `scripts/install-legacy-vehicle-fire-assets-windows.ps1 -EngineRoot <engine root>` before testing or cooking the original effects. The installer checks the hashes of 24 packages, refuses to overwrite different assets, and installs them at the original `/Game/StarterContent` paths. The damage lifecycle was tested without assuming visual smoke or audible playback from log markers alone.
