@@ -63,6 +63,27 @@ namespace MarburgumII::Vehicles
         Result.HandbrakeForce *= Tuning.HandbrakeScale;
         Result.SuspensionStrength *= Tuning.SpringScale;
         Result.SuspensionDamping *= Tuning.DamperScale;
+        // Opt-in fits for the authored five-part Blueprints. Legacy catalogue definitions and
+        // every other imported model keep their existing fit and calibration.
+        const bool bDiana = FCString::Strcmp(Tuning.Id, TEXT("cimos_diana")) == 0;
+        if (bDiana || FCString::Strcmp(Tuning.Id, TEXT("fiat_punto_176")) == 0)
+        {
+            Result.Name = bDiana ? TEXT("Cimos Diana") : TEXT("Fiat Punto 176");
+            // Rounded measured source bounds; shell geometry is centered on these axles.
+            Result.BodyLength = bDiana ? 4.023 : 3.778;
+            Result.BodyWidth = 1.778;
+            Result.BodyHeight = bDiana ? 1.491 : 1.447;
+            Result.Wheelbase = bDiana ? 2.40 : 2.45;
+            Result.TrackWidth = bDiana ? 1.16 : 1.346;
+            Result.WheelRadius = bDiana ? 0.298 : 0.280;
+            // Ten centimetres total visual stroke, centered at about four centimetres loaded
+            // compression with the donor mass. The matching GLB shell has a 2.6 cm baked lift.
+            Result.SuspensionRestLength = 0.10;
+            Result.SuspensionTravel = 0.10;
+            Result.SuspensionStrength = Result.Mass * 9.81 / (4.0 * 0.04);
+            Result.SuspensionDamping = 3700.0;
+            Result.SteeringAngle = FMath::Min(Result.SteeringAngle, 34.0);
+        }
         return Result;
     }
 }

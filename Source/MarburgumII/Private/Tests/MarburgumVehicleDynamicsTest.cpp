@@ -42,10 +42,23 @@ bool FMarburgumVehicleDynamicsTest::RunTest(const FString& Parameters)
         ProfileIds.Add(Id);
         TestTrue(TEXT("Profile lookup resolves its own key"), FindImportedVehicleTuning(Id) == &Profile);
         const FVehicleDefinition Tuned = ApplyImportedVehicleTuning(Car, Profile);
-        TestTrue(TEXT("Imported profile leaves geometry and seats alone"),
-            WheelAttachCm(Tuned, 0).Equals(WheelAttachCm(Car, 0))
-            && CollisionHalfExtentCm(Tuned).Equals(CollisionHalfExtentCm(Car))
-            && Tuned.Mass == Car.Mass && Tuned.SeatCount == Car.SeatCount);
+        // Authored five-part Blueprints carry measured body and axle fits (PERIOD_CAR_BLUEPRINTS.md);
+        // every other profile is a handling-only calibration on the donor geometry.
+        const bool bAuthoredFit = Id == FName(TEXT("cimos_diana")) || Id == FName(TEXT("fiat_punto_176"));
+        TestTrue(TEXT("Imported profile keeps mass and seats"), Tuned.Mass == Car.Mass && Tuned.SeatCount == Car.SeatCount);
+        if (bAuthoredFit)
+        {
+            TestTrue(TEXT("Authored fit has plausible body and axles"),
+                Tuned.BodyLength > 3.0 && Tuned.BodyLength < 5.0 && Tuned.Wheelbase > 2.0 && Tuned.Wheelbase < Tuned.BodyLength
+                && Tuned.TrackWidth > 1.0 && Tuned.TrackWidth < Tuned.BodyWidth && Tuned.WheelRadius > 0.2 && Tuned.WheelRadius < 0.4
+                && Tuned.SuspensionStrength > 0 && Tuned.SteeringAngle <= 34.0);
+        }
+        else
+        {
+            TestTrue(TEXT("Imported profile leaves geometry alone"),
+                WheelAttachCm(Tuned, 0).Equals(WheelAttachCm(Car, 0))
+                && CollisionHalfExtentCm(Tuned).Equals(CollisionHalfExtentCm(Car)));
+        }
         TestTrue(TEXT("Grip and braking remain positive"), Tuned.Grip > Tuned.WetGrip && Tuned.BrakeForce > 0);
         const int32 Driven = Profile.bFrontWheelDrive ? 0 : 2;
         const int32 Coasting = Profile.bFrontWheelDrive ? 2 : 0;
