@@ -903,6 +903,7 @@ const USAGE: &str = "usage:
               [--tiers bespoke --half 1280]
        lent-ground car-lanes --osm osm_lent.json.gz --out Content/Marburgum/Traffic/lent_car_lanes.json [--half 1280]
               [--buildings buildings.json --placed placed.txt]   # and screen every lane against the paving
+              [--top DIR/top.bin --points 5041]                 # and give every point its walkable top height
        lent-ground street-zones --walk-graph Content/Marburgum/Street/lent_walk_graph.json
               --road-graph ORIGINAL/project/data/road_graph.json";
 
@@ -982,7 +983,16 @@ fn main() {
                 }
                 _ => None,
             };
-            let json = lanes::to_json(&net, &checks, paved.as_deref(), serde_json::Value::Array(sources), half);
+            // With the walkable top surface (top.bin), every point gets the height the game grounds it near.
+            let top = match f.get("top") {
+                Some(t) => {
+                    let points = f.get("points").map_or(Ok(DEFAULT_POINTS), |v| v.parse::<usize>().map_err(|e| format!("--points: {e}")))?;
+                    sources.push(serde_json::json!({ "role": "walkable top heights", "name": "top.bin (this tool)", "sha256": sha256_file(Path::new(t)) }));
+                    Some(read_f32(Path::new(t), points, half)?)
+                }
+                None => None,
+            };
+            let json = lanes::to_json(&net, &checks, paved.as_deref(), top.as_ref(), serde_json::Value::Array(sources), half);
             if let Some(parent) = out.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }

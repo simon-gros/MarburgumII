@@ -8,8 +8,9 @@
  * tools/lent-ground car-lanes builds it from the paving's own OpenStreetMap extract into
  * Content/Marburgum/Traffic/lent_car_lanes.json: one-way lanes (right-hand traffic) between junctions, cubic connectors
  * through each junction, and the signals that stop them. The file is in plan metres (x east, y south of the middle of
- * Stari most); everything here is in Unreal centimetres (X north, Y east), converted once on load. Lanes carry no
- * height: the game grounds them.
+ * Stari most, z up from the Drava when the file has heights); everything here is in Unreal centimetres (X north, Y
+ * east), converted once on load. A point's height is the surveyed walkable top; the game grounds it on the level near
+ * there, a bridge lane on its deck (MarburgumCarLaneRoutes, ADR-104).
  *
  * Pure and engine-neutral apart from the JSON reader.
  */
@@ -17,6 +18,8 @@ namespace MarburgumII::CarLanes
 {
     /** Relative to the project's Content directory. */
     inline constexpr const TCHAR* LanesFile = TEXT("Marburgum/Traffic/lent_car_lanes.json");
+    /** The in-level screen of the lanes, written by MarburgumPartitionLevel -Ground (ADR-104). */
+    inline constexpr const TCHAR* ScreenFile = TEXT("Marburgum/Traffic/lent_car_lanes_screen.json");
     inline constexpr const TCHAR* Format = TEXT("marburgumii.car_lanes");
     inline constexpr int32 Version = 1;
 
@@ -37,7 +40,7 @@ namespace MarburgumII::CarLanes
         int32 Id = INDEX_NONE;
         int64 FromNode = 0;
         int64 ToNode = 0;
-        /** On the ground plane, Unreal centimetres, in driving order. */
+        /** Unreal centimetres, in driving order; Z the surveyed top (0 in a file without heights). */
         TArray<FVector> Points;
         double SpeedLimitMps = 50.0 / 3.6;
         double WidthM = 3.0;
@@ -52,6 +55,8 @@ namespace MarburgumII::CarLanes
         float PavedShare = -1.0f;
         /** Connectors leaving the lane's end. */
         TArray<int32> Next;
+        /** The in-level screen found a kerb-sized step, a steep grade or cross slope, or no ground on it (ApplyScreen). */
+        bool bScreenFailed = false;
     };
 
     struct FConnector
@@ -90,10 +95,10 @@ namespace MarburgumII::CarLanes
         TArray<FSignal> Signals;
     };
 
-    /** Plan metres (x east, y south) to Unreal centimetres (X north, Y east), on the ground plane. */
-    inline FVector FromPlan(double East, double South)
+    /** Plan metres (x east, y south, z up from the Drava) to Unreal centimetres (X north, Y east). */
+    inline FVector FromPlan(double East, double South, double Up = 0.0)
     {
-        return FVector(-South * 100.0, East * 100.0, 0.0);
+        return FVector(-South * 100.0, East * 100.0, Up * 100.0);
     }
 
     /** Reads the lanes file. False with OutError when it is not one. */
@@ -107,9 +112,18 @@ namespace MarburgumII::CarLanes
      */
     MARBURGUMIISHARED_API TArray<FString> Problems(const FNetwork& Network);
 
+    /**
+     * Reads the screen file and marks the lanes it failed. False with OutError when it is not one, or was made for another
+     * lanes file (LanesFingerprint, MarburgumII::GroundFile::Fingerprint of the lanes text): then nothing is marked.
+     */
+    MARBURGUMIISHARED_API bool ApplyScreen(const FString& Json, const FString& LanesFingerprint, FNetwork& Network, FString& OutError);
+
     /** The pilot may drive this connector: long enough to join, and not tighter than a car turns comfortably. */
     MARBURGUMIISHARED_API bool IsComfortable(const FConnector& Connector);
 
-    /** A lane traffic may be put on: drivable through, in the main network and on the paving (where that was checked). */
+    /**
+     * A lane traffic may be put on: drivable through, in the main network, on the paving (where that was checked) and not
+     * failed by the in-level screen.
+     */
     MARBURGUMIISHARED_API bool IsSpawnable(const FLane& Lane);
 }

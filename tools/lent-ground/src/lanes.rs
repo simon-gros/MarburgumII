@@ -841,7 +841,12 @@ pub fn paved_shares(net: &Network, carriageway: &crate::shapes::Index, bridges: 
         .collect()
 }
 
-pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, sources: Value, half: f64) -> Value {
+pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, top: Option<&crate::grid::Grid>, sources: Value, half: f64) -> Value {
+    // With the walkable top surface, each point is [x, y, z]: z its height above the Drava, which the game grounds near.
+    let point = |p: Pt| match top {
+        Some(g) => json!([(p[0] * 100.0).round() / 100.0, (p[1] * 100.0).round() / 100.0, (g.sample(p) as f64 * 100.0).round() / 100.0]),
+        None => round_pt(p),
+    };
     let mut next: Vec<Vec<usize>> = vec![Vec::new(); net.lanes.len()];
     for c in &net.connectors {
         next[c.from].push(c.id);
@@ -857,7 +862,7 @@ pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, sources: V
                 "enters": l.enters, "leaves": l.leaves, "main_network": checks.main[l.id], "drivable": checks.drivable[l.id],
                 "paved_share": paved.map(|p| (p[l.id] * 1000.0).round() / 1000.0),
                 "length_m": (length(&l.pts) * 100.0).round() / 100.0,
-                "points": l.pts.iter().map(|p| round_pt(*p)).collect::<Vec<_>>(),
+                "points": l.pts.iter().map(|p| point(*p)).collect::<Vec<_>>(),
                 "next": next[l.id],
             })
         })
@@ -869,7 +874,7 @@ pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, sources: V
             json!({
                 "id": c.id, "node": c.node, "from": c.from, "to": c.to, "turn": c.turn,
                 "min_radius_m": if c.min_radius.is_finite() { (c.min_radius * 100.0).round() / 100.0 } else { -1.0 },
-                "points": c.pts.iter().map(|p| round_pt(*p)).collect::<Vec<_>>(),
+                "points": c.pts.iter().map(|p| point(*p)).collect::<Vec<_>>(),
             })
         })
         .collect();

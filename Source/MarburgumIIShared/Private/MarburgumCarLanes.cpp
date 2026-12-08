@@ -16,8 +16,8 @@ namespace MarburgumII::CarLanes
             for (const TSharedPtr<FJsonValue>& Value : *Points)
             {
                 const TArray<TSharedPtr<FJsonValue>>* Pair = nullptr;
-                if (!Value.IsValid() || !Value->TryGetArray(Pair) || Pair == nullptr || Pair->Num() != 2) { return false; }
-                Out.Add(FromPlan((*Pair)[0]->AsNumber(), (*Pair)[1]->AsNumber()));
+                if (!Value.IsValid() || !Value->TryGetArray(Pair) || Pair == nullptr || (Pair->Num() != 2 && Pair->Num() != 3)) { return false; }
+                Out.Add(FromPlan((*Pair)[0]->AsNumber(), (*Pair)[1]->AsNumber(), Pair->Num() == 3 ? (*Pair)[2]->AsNumber() : 0.0));
             }
             return true;
         }
@@ -25,7 +25,7 @@ namespace MarburgumII::CarLanes
         double PolylineLengthM(const TArray<FVector>& Points)
         {
             double Length = 0.0;
-            for (int32 I = 1; I < Points.Num(); ++I) { Length += FVector::Dist(Points[I - 1], Points[I]); }
+            for (int32 I = 1; I < Points.Num(); ++I) { Length += FVector::Dist2D(Points[I - 1], Points[I]); }
             return Length / 100.0;
         }
 
@@ -184,8 +184,8 @@ namespace MarburgumII::CarLanes
             {
                 Out.Add(FString::Printf(TEXT("connector %d at node %lld joins lanes that do not meet there"), I, C.Node));
             }
-            const double In = FVector::Dist(From.Points.Last(), C.Points[0]);
-            const double OutGap = FVector::Dist(C.Points.Last(), To.Points[0]);
+            const double In = FVector::Dist2D(From.Points.Last(), C.Points[0]);
+            const double OutGap = FVector::Dist2D(C.Points.Last(), To.Points[0]);
             if (In > SeamToleranceCm || OutGap > SeamToleranceCm)
             {
                 Out.Add(FString::Printf(TEXT("connector %d misses its lanes by %.1f / %.1f cm"), I, In, OutGap));
@@ -216,6 +216,43 @@ namespace MarburgumII::CarLanes
         return Out;
     }
 
+    bool ApplyScreen(const FString& Json, const FString& LanesFingerprint, FNetwork& Network, FString& OutError)
+    {
+        TSharedPtr<FJsonObject> Root;
+        if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid())
+        {
+            OutError = TEXT("not JSON");
+            return false;
+        }
+        FString FileFormat, Fingerprint;
+        if (!Root->TryGetStringField(TEXT("format"), FileFormat) || FileFormat != TEXT("marburgumii.car_lanes_screen"))
+        {
+            OutError = TEXT("not a car lanes screen (format marburgumii.car_lanes_screen)");
+            return false;
+        }
+        if (!Root->TryGetStringField(TEXT("lanes_fingerprint"), Fingerprint) || Fingerprint != LanesFingerprint)
+        {
+            OutError = FString::Printf(TEXT("the screen is for lanes %s, these are %s (scripts/partition-world ground)"), *Fingerprint, *LanesFingerprint);
+            return false;
+        }
+        const TArray<TSharedPtr<FJsonValue>>* Flagged = nullptr;
+        if (!Root->TryGetArrayField(TEXT("flagged"), Flagged))
+        {
+            OutError = TEXT("no flagged lanes");
+            return false;
+        }
+        for (const TSharedPtr<FJsonValue>& Value : *Flagged)
+        {
+            const TSharedPtr<FJsonObject> Row = Value.IsValid() ? Value->AsObject() : nullptr;
+            double Lane = -1.0;
+            if (Row.IsValid() && Row->TryGetNumberField(TEXT("lane"), Lane) && Network.Lanes.IsValidIndex(static_cast<int32>(Lane)))
+            {
+                Network.Lanes[static_cast<int32>(Lane)].bScreenFailed = true;
+            }
+        }
+        return true;
+    }
+
     bool IsComfortable(const FConnector& Connector)
     {
         // A straight connector has no curvature at all (radius -1 in the file).
@@ -224,7 +261,7 @@ namespace MarburgumII::CarLanes
 
     bool IsSpawnable(const FLane& Lane)
     {
-        return Lane.bDrivable && Lane.bMainNetwork && Lane.LengthM >= MinRouteLengthM
+        return Lane.bDrivable && Lane.bMainNetwork && !Lane.bScreenFailed && Lane.LengthM >= MinRouteLengthM
             && (Lane.PavedShare < 0.0f || Lane.PavedShare >= OnPavingShare);
     }
 }

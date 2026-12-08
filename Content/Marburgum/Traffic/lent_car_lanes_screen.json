@@ -1,0 +1,3129 @@
+{
+	"format": "marburgumii.car_lanes_screen",
+	"version": 1,
+	"lanes_fingerprint": "02652b7932d2550c9b4384957ba7e49bb4ba7df1",
+	"rules":
+	{
+		"step_cm": 12,
+		"grade": 0.14999999999999999,
+		"cross_slope": 0.10000000000000001,
+		"sample_cm": 100
+	},
+	"summary":
+	{
+		"lanes": 2012,
+		"passed": 1752,
+		"passed_km_share": 0.79300000000000004,
+		"no_ground": 94,
+		"step": 198,
+		"grade": 144,
+		"cross_slope": 69
+	},
+	"flagged": [
+		{
+			"lane": 0,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 0,
+			"max_grade": 0.075999999999999998,
+			"max_cross_slope": 0.002,
+			"bridge": false
+		},
+		{
+			"lane": 37,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 5.0999999999999996,
+			"max_grade": 0.16400000000000001,
+			"max_cross_slope": 0.045999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 38,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 6,
+			"max_step_cm": 14.300000000000001,
+			"max_grade": 0.22900000000000001,
+			"max_cross_slope": 0.123,
+			"bridge": false
+		},
+		{
+			"lane": 71,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 0,
+			"max_grade": 0,
+			"max_cross_slope": 0,
+			"bridge": false
+		},
+		{
+			"lane": 73,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 37.600000000000001,
+			"max_grade": 0.248,
+			"max_cross_slope": 0.0089999999999999993,
+			"bridge": false
+		},
+		{
+			"lane": 74,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 1,
+			"max_step_cm": 13.6,
+			"max_grade": 0.14000000000000001,
+			"max_cross_slope": 0.0089999999999999993,
+			"bridge": false
+		},
+		{
+			"lane": 77,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.800000000000001,
+			"max_grade": 0.182,
+			"max_cross_slope": 0.042000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 78,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.800000000000001,
+			"max_grade": 0.17499999999999999,
+			"max_cross_slope": 0.043999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 85,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.4,
+			"max_grade": 0.185,
+			"max_cross_slope": 0.017000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 100,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.9,
+			"max_grade": 0.14199999999999999,
+			"max_cross_slope": 0.025000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 101,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.600000000000001,
+			"max_grade": 0.16200000000000001,
+			"max_cross_slope": 0.029000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 105,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 3.3999999999999999,
+			"max_grade": 0.027,
+			"max_cross_slope": 0.058000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 117,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2.6000000000000001,
+			"max_grade": 0.036999999999999998,
+			"max_cross_slope": 0.10199999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 118,
+			"reasons": [
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 8.9000000000000004,
+			"max_grade": 0.19500000000000001,
+			"max_cross_slope": 0.123,
+			"bridge": false
+		},
+		{
+			"lane": 124,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 640.29999999999995,
+			"max_grade": 5.556,
+			"max_cross_slope": 0.876,
+			"bridge": true
+		},
+		{
+			"lane": 125,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 657.89999999999998,
+			"max_grade": 6.5890000000000004,
+			"max_cross_slope": 0.628,
+			"bridge": true
+		},
+		{
+			"lane": 138,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 2.8999999999999999,
+			"max_grade": 0.02,
+			"max_cross_slope": 0.033000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 139,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.5,
+			"max_grade": 0.153,
+			"max_cross_slope": 0.062,
+			"bridge": false
+		},
+		{
+			"lane": 146,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 5.7000000000000002,
+			"max_grade": 0.048000000000000001,
+			"max_cross_slope": 0.02,
+			"bridge": false
+		},
+		{
+			"lane": 150,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.1,
+			"max_grade": 0.14399999999999999,
+			"max_cross_slope": 0.0080000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 178,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 0.5,
+			"max_grade": 0.0080000000000000002,
+			"max_cross_slope": 0.019,
+			"bridge": false
+		},
+		{
+			"lane": 179,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 537,
+			"max_grade": 5.5499999999999998,
+			"max_cross_slope": 0.13100000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 180,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 10.199999999999999,
+			"max_grade": 0.088999999999999996,
+			"max_cross_slope": 0.027,
+			"bridge": false
+		},
+		{
+			"lane": 185,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 19.300000000000001,
+			"max_grade": 0.19,
+			"max_cross_slope": 0.029999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 186,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.800000000000001,
+			"max_grade": 0.20300000000000001,
+			"max_cross_slope": 0.065000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 189,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 3,
+			"max_step_cm": 14.5,
+			"max_grade": 0.088999999999999996,
+			"max_cross_slope": 0.032000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 233,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 1.7,
+			"max_grade": 0.012999999999999999,
+			"max_cross_slope": 0.014999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 234,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 2.2999999999999998,
+			"max_grade": 0.036999999999999998,
+			"max_cross_slope": 0.035000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 255,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 6.2999999999999998,
+			"max_grade": 0.071999999999999995,
+			"max_cross_slope": 0.023,
+			"bridge": false
+		},
+		{
+			"lane": 256,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.199999999999999,
+			"max_grade": 0.14499999999999999,
+			"max_cross_slope": 0.084000000000000005,
+			"bridge": false
+		},
+		{
+			"lane": 275,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.199999999999999,
+			"max_grade": 0.17399999999999999,
+			"max_cross_slope": 0.012,
+			"bridge": false
+		},
+		{
+			"lane": 276,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.1,
+			"max_grade": 0.152,
+			"max_cross_slope": 0.035999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 285,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.199999999999999,
+			"max_grade": 0.14299999999999999,
+			"max_cross_slope": 0.035999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 339,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.199999999999999,
+			"max_grade": 0.14000000000000001,
+			"max_cross_slope": 0.021999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 354,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 3,
+			"max_step_cm": 204.90000000000001,
+			"max_grade": 2.6379999999999999,
+			"max_cross_slope": 0.745,
+			"bridge": false
+		},
+		{
+			"lane": 359,
+			"reasons": [
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.199999999999999,
+			"max_grade": 0.124,
+			"max_cross_slope": 0.155,
+			"bridge": false
+		},
+		{
+			"lane": 371,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16,
+			"max_grade": 0.17999999999999999,
+			"max_cross_slope": 0.27200000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 372,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.14199999999999999,
+			"max_cross_slope": 0.082000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 373,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 321.19999999999999,
+			"max_grade": 3.0659999999999998,
+			"max_cross_slope": 0.45300000000000001,
+			"bridge": true
+		},
+		{
+			"lane": 374,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 2,
+			"max_step_cm": 455.89999999999998,
+			"max_grade": 4.5620000000000003,
+			"max_cross_slope": 0.90200000000000002,
+			"bridge": true
+		},
+		{
+			"lane": 381,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 14,
+			"max_step_cm": 89.900000000000006,
+			"max_grade": 1.0580000000000001,
+			"max_cross_slope": 0.47599999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 390,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 1,
+			"max_step_cm": 12.699999999999999,
+			"max_grade": 0.115,
+			"max_cross_slope": 0.041000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 407,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.800000000000001,
+			"max_grade": 0.13800000000000001,
+			"max_cross_slope": 0.074999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 408,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.699999999999999,
+			"max_grade": 0.14399999999999999,
+			"max_cross_slope": 0.043999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 451,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.699999999999999,
+			"max_grade": 0.14000000000000001,
+			"max_cross_slope": 0.040000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 452,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 19.399999999999999,
+			"max_grade": 0.191,
+			"max_cross_slope": 0.094,
+			"bridge": false
+		},
+		{
+			"lane": 454,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2.3999999999999999,
+			"max_grade": 0.16300000000000001,
+			"max_cross_slope": 0.031,
+			"bridge": false
+		},
+		{
+			"lane": 455,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 18.100000000000001,
+			"max_grade": 0.161,
+			"max_cross_slope": 0.016,
+			"bridge": false
+		},
+		{
+			"lane": 465,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 6.5999999999999996,
+			"max_grade": 0.060999999999999999,
+			"max_cross_slope": 0.052999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 467,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.800000000000001,
+			"max_grade": 0.109,
+			"max_cross_slope": 0.012,
+			"bridge": false
+		},
+		{
+			"lane": 468,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.300000000000001,
+			"max_grade": 0.089999999999999997,
+			"max_cross_slope": 0.028000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 469,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.399999999999999,
+			"max_grade": 0.161,
+			"max_cross_slope": 0.021999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 470,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2.2999999999999998,
+			"max_grade": 0.17599999999999999,
+			"max_cross_slope": 0.047,
+			"bridge": false
+		},
+		{
+			"lane": 499,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 10,
+			"max_grade": 0.115,
+			"max_cross_slope": 0.13800000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 500,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 2,
+			"max_step_cm": 43.899999999999999,
+			"max_grade": 0.33600000000000002,
+			"max_cross_slope": 0.14099999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 501,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 19,
+			"max_grade": 0.28999999999999998,
+			"max_cross_slope": 0.125,
+			"bridge": false
+		},
+		{
+			"lane": 502,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 19.300000000000001,
+			"max_grade": 0.16,
+			"max_cross_slope": 0.039,
+			"bridge": false
+		},
+		{
+			"lane": 503,
+			"reasons": [
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1.7,
+			"max_grade": 0.17999999999999999,
+			"max_cross_slope": 0.13500000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 505,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 14,
+			"max_step_cm": 95.599999999999994,
+			"max_grade": 1.0960000000000001,
+			"max_cross_slope": 0.30099999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 510,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 11,
+			"max_step_cm": 166.30000000000001,
+			"max_grade": 0.97999999999999998,
+			"max_cross_slope": 1.2290000000000001,
+			"bridge": true
+		},
+		{
+			"lane": 511,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 7,
+			"max_step_cm": 91,
+			"max_grade": 0.81899999999999995,
+			"max_cross_slope": 0.63900000000000001,
+			"bridge": true
+		},
+		{
+			"lane": 520,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1.3999999999999999,
+			"max_grade": 0.043999999999999997,
+			"max_cross_slope": 0.113,
+			"bridge": false
+		},
+		{
+			"lane": 531,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 12.800000000000001,
+			"max_grade": 0.159,
+			"max_cross_slope": 0.115,
+			"bridge": false
+		},
+		{
+			"lane": 532,
+			"reasons": [
+				"no_ground",
+				"cross_slope"
+			],
+			"no_ground": 2,
+			"max_step_cm": 10.300000000000001,
+			"max_grade": 0.124,
+			"max_cross_slope": 0.111,
+			"bridge": false
+		},
+		{
+			"lane": 534,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 3,
+			"max_step_cm": 7.9000000000000004,
+			"max_grade": 0.11,
+			"max_cross_slope": 0.041000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 539,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.800000000000001,
+			"max_grade": 0.14000000000000001,
+			"max_cross_slope": 0.035000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 547,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15,
+			"max_grade": 0.14399999999999999,
+			"max_cross_slope": 0.037999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 548,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.14499999999999999,
+			"max_cross_slope": 0.02,
+			"bridge": false
+		},
+		{
+			"lane": 559,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2,
+			"max_grade": 0.14399999999999999,
+			"max_cross_slope": 0.10100000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 560,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 38.799999999999997,
+			"max_grade": 0.26400000000000001,
+			"max_cross_slope": 0.27500000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 561,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 43.600000000000001,
+			"max_grade": 0.34799999999999998,
+			"max_cross_slope": 0.108,
+			"bridge": false
+		},
+		{
+			"lane": 562,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 31.300000000000001,
+			"max_grade": 0.223,
+			"max_cross_slope": 0.28100000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 579,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 13.5,
+			"max_grade": 0.193,
+			"max_cross_slope": 0.081000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 580,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 2,
+			"max_step_cm": 25.5,
+			"max_grade": 0.14699999999999999,
+			"max_cross_slope": 0.021000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 581,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 18.699999999999999,
+			"max_grade": 0.19800000000000001,
+			"max_cross_slope": 0.035000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 582,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.1,
+			"max_grade": 0.17599999999999999,
+			"max_cross_slope": 0.029000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 583,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 32.399999999999999,
+			"max_grade": 0.23300000000000001,
+			"max_cross_slope": 0.083000000000000004,
+			"bridge": false
+		},
+		{
+			"lane": 584,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 18.600000000000001,
+			"max_grade": 0.17199999999999999,
+			"max_cross_slope": 0.070000000000000007,
+			"bridge": false
+		},
+		{
+			"lane": 620,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 10.199999999999999,
+			"max_grade": 0.10000000000000001,
+			"max_cross_slope": 0.029999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 631,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.14699999999999999,
+			"max_cross_slope": 0.024,
+			"bridge": false
+		},
+		{
+			"lane": 634,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 1.6000000000000001,
+			"max_grade": 0.017000000000000001,
+			"max_cross_slope": 0.042000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 648,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 19.600000000000001,
+			"max_grade": 0.20000000000000001,
+			"max_cross_slope": 0.031,
+			"bridge": false
+		},
+		{
+			"lane": 657,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 12,
+			"max_grade": 0.123,
+			"max_cross_slope": 0.074999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 658,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 10.1,
+			"max_grade": 0.096000000000000002,
+			"max_cross_slope": 0.084000000000000005,
+			"bridge": false
+		},
+		{
+			"lane": 664,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 4,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.109,
+			"max_cross_slope": 0.069000000000000006,
+			"bridge": false
+		},
+		{
+			"lane": 666,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 1,
+			"max_step_cm": 13.4,
+			"max_grade": 0.13800000000000001,
+			"max_cross_slope": 0.029000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 681,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.199999999999999,
+			"max_grade": 0.14999999999999999,
+			"max_cross_slope": 0.021999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 682,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15,
+			"max_grade": 0.155,
+			"max_cross_slope": 0.041000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 694,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.14199999999999999,
+			"max_cross_slope": 0.031,
+			"bridge": false
+		},
+		{
+			"lane": 695,
+			"reasons": [
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.13900000000000001,
+			"max_cross_slope": 0.105,
+			"bridge": false
+		},
+		{
+			"lane": 717,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 6.5,
+			"max_grade": 0.065000000000000002,
+			"max_cross_slope": 0.012,
+			"bridge": false
+		},
+		{
+			"lane": 719,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 5.5999999999999996,
+			"max_grade": 0.090999999999999998,
+			"max_cross_slope": 0.45200000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 752,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.699999999999999,
+			"max_grade": 0.14999999999999999,
+			"max_cross_slope": 0.056000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 753,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.699999999999999,
+			"max_grade": 0.16700000000000001,
+			"max_cross_slope": 0.063,
+			"bridge": false
+		},
+		{
+			"lane": 759,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 5.2000000000000002,
+			"max_grade": 0.050000000000000003,
+			"max_cross_slope": 0.060999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 791,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.199999999999999,
+			"max_grade": 0.12,
+			"max_cross_slope": 0.065000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 792,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 10,
+			"max_grade": 0.070000000000000007,
+			"max_cross_slope": 0.035000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 793,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.300000000000001,
+			"max_grade": 0.16500000000000001,
+			"max_cross_slope": 0.045999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 794,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.199999999999999,
+			"max_grade": 0.14999999999999999,
+			"max_cross_slope": 0.14699999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 797,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.199999999999999,
+			"max_grade": 0.155,
+			"max_cross_slope": 0.081000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 798,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.5,
+			"max_grade": 0.14799999999999999,
+			"max_cross_slope": 0.023,
+			"bridge": false
+		},
+		{
+			"lane": 805,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.300000000000001,
+			"max_grade": 0.152,
+			"max_cross_slope": 0.035999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 806,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.4,
+			"max_grade": 0.14499999999999999,
+			"max_cross_slope": 0.023,
+			"bridge": false
+		},
+		{
+			"lane": 809,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.699999999999999,
+			"max_grade": 0.14000000000000001,
+			"max_cross_slope": 0.033000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 810,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.14899999999999999,
+			"max_cross_slope": 0.029000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 811,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 7.7999999999999998,
+			"max_grade": 0.29399999999999998,
+			"max_cross_slope": 0.099000000000000005,
+			"bridge": false
+		},
+		{
+			"lane": 812,
+			"reasons": [
+				"no_ground",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 10.4,
+			"max_grade": 0.35199999999999998,
+			"max_cross_slope": 0.064000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 815,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.399999999999999,
+			"max_grade": 0.11799999999999999,
+			"max_cross_slope": 0.058999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 816,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.9,
+			"max_grade": 0.099000000000000005,
+			"max_cross_slope": 0.024,
+			"bridge": false
+		},
+		{
+			"lane": 817,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 4,
+			"max_step_cm": 23.699999999999999,
+			"max_grade": 0.152,
+			"max_cross_slope": 0.065000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 818,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15,
+			"max_grade": 0.14199999999999999,
+			"max_cross_slope": 0.040000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 826,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 41.399999999999999,
+			"max_grade": 0.27300000000000002,
+			"max_cross_slope": 0.014999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 827,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 15.5,
+			"max_grade": 0.16900000000000001,
+			"max_cross_slope": 0.02,
+			"bridge": false
+		},
+		{
+			"lane": 830,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 29.699999999999999,
+			"max_grade": 0.224,
+			"max_cross_slope": 0.014,
+			"bridge": false
+		},
+		{
+			"lane": 831,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 27.300000000000001,
+			"max_grade": 0.22500000000000001,
+			"max_cross_slope": 0.010999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 835,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 3.1000000000000001,
+			"max_grade": 0.029999999999999999,
+			"max_cross_slope": 0.060999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 839,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.4,
+			"max_grade": 0.16800000000000001,
+			"max_cross_slope": 0.025000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 840,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.300000000000001,
+			"max_grade": 0.17000000000000001,
+			"max_cross_slope": 0.047,
+			"bridge": false
+		},
+		{
+			"lane": 841,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 3.1000000000000001,
+			"max_grade": 0.029000000000000001,
+			"max_cross_slope": 0.063,
+			"bridge": false
+		},
+		{
+			"lane": 845,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 1,
+			"max_step_cm": 12.199999999999999,
+			"max_grade": 0.128,
+			"max_cross_slope": 0.033000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 848,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 3.2000000000000002,
+			"max_grade": 0.029000000000000001,
+			"max_cross_slope": 0.062,
+			"bridge": false
+		},
+		{
+			"lane": 849,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.1,
+			"max_grade": 0.14199999999999999,
+			"max_cross_slope": 0.067000000000000004,
+			"bridge": false
+		},
+		{
+			"lane": 858,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 617.29999999999995,
+			"max_grade": 6.1790000000000003,
+			"max_cross_slope": 0.40699999999999997,
+			"bridge": true
+		},
+		{
+			"lane": 859,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 502.69999999999999,
+			"max_grade": 5.0330000000000004,
+			"max_cross_slope": 0.25700000000000001,
+			"bridge": true
+		},
+		{
+			"lane": 861,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 16.800000000000001,
+			"max_grade": 0.17000000000000001,
+			"max_cross_slope": 0.034000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 862,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 18.600000000000001,
+			"max_grade": 0.17499999999999999,
+			"max_cross_slope": 0.042999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 867,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 36.600000000000001,
+			"max_grade": 0.23100000000000001,
+			"max_cross_slope": 0.065000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 868,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 12.800000000000001,
+			"max_grade": 0.13200000000000001,
+			"max_cross_slope": 0.025000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 876,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 3,
+			"max_step_cm": 7.4000000000000004,
+			"max_grade": 0.074999999999999997,
+			"max_cross_slope": 0.02,
+			"bridge": false
+		},
+		{
+			"lane": 883,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.699999999999999,
+			"max_grade": 0.184,
+			"max_cross_slope": 0.20200000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 888,
+			"reasons": [
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 23.600000000000001,
+			"max_grade": 0.128,
+			"max_cross_slope": 0.105,
+			"bridge": false
+		},
+		{
+			"lane": 889,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 52.200000000000003,
+			"max_grade": 0.34200000000000003,
+			"max_cross_slope": 0.106,
+			"bridge": false
+		},
+		{
+			"lane": 890,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 27,
+			"max_grade": 0.255,
+			"max_cross_slope": 0.021999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 891,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 32,
+			"max_grade": 0.25800000000000001,
+			"max_cross_slope": 0.016,
+			"bridge": false
+		},
+		{
+			"lane": 894,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 35.200000000000003,
+			"max_grade": 0.24399999999999999,
+			"max_cross_slope": 0.032000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 895,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 40.899999999999999,
+			"max_grade": 0.28000000000000003,
+			"max_cross_slope": 0.044999999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 896,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 32.299999999999997,
+			"max_grade": 0.316,
+			"max_cross_slope": 0.13700000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 897,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 26.300000000000001,
+			"max_grade": 0.20799999999999999,
+			"max_cross_slope": 0.085000000000000006,
+			"bridge": false
+		},
+		{
+			"lane": 918,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.124,
+			"max_cross_slope": 0.058000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 919,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.199999999999999,
+			"max_grade": 0.16200000000000001,
+			"max_cross_slope": 0.021999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 920,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.69999999999999996,
+			"max_grade": 0.014,
+			"max_cross_slope": 1.1379999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 922,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.199999999999999,
+			"max_grade": 0.157,
+			"max_cross_slope": 0.068000000000000005,
+			"bridge": false
+		},
+		{
+			"lane": 923,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.199999999999999,
+			"max_grade": 0.156,
+			"max_cross_slope": 0.059999999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 925,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 5.0999999999999996,
+			"max_grade": 0.050000000000000003,
+			"max_cross_slope": 0.060999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 929,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 12.699999999999999,
+			"max_grade": 0.095000000000000001,
+			"max_cross_slope": 0.098000000000000004,
+			"bridge": false
+		},
+		{
+			"lane": 944,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 13.5,
+			"max_grade": 0.14299999999999999,
+			"max_cross_slope": 0.070000000000000007,
+			"bridge": true
+		},
+		{
+			"lane": 946,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 19.199999999999999,
+			"max_grade": 0.18099999999999999,
+			"max_cross_slope": 0.248,
+			"bridge": true
+		},
+		{
+			"lane": 976,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 22.800000000000001,
+			"max_grade": 0.20899999999999999,
+			"max_cross_slope": 0.048000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 994,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.800000000000001,
+			"max_grade": 0.14699999999999999,
+			"max_cross_slope": 0.027,
+			"bridge": false
+		},
+		{
+			"lane": 995,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.4,
+			"max_grade": 0.151,
+			"max_cross_slope": 0.042000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 1016,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 29.899999999999999,
+			"max_grade": 0.17199999999999999,
+			"max_cross_slope": 0.040000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1017,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 10.9,
+			"max_grade": 0.10299999999999999,
+			"max_cross_slope": 0.043999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1056,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.159,
+			"max_cross_slope": 0.014999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1080,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 3,
+			"max_step_cm": 20.5,
+			"max_grade": 0.11799999999999999,
+			"max_cross_slope": 0.042000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 1083,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 0.90000000000000002,
+			"max_grade": 0.023,
+			"max_cross_slope": 0.036999999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 1084,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 8.6999999999999993,
+			"max_grade": 0.089999999999999997,
+			"max_cross_slope": 0.037999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1092,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 1.1000000000000001,
+			"max_grade": 0.014999999999999999,
+			"max_cross_slope": 0.021999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1093,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 2.6000000000000001,
+			"max_grade": 0.043999999999999997,
+			"max_cross_slope": 0.028000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1094,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.6,
+			"max_grade": 0.158,
+			"max_cross_slope": 0.049000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1095,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 16.600000000000001,
+			"max_grade": 0.17499999999999999,
+			"max_cross_slope": 0.024,
+			"bridge": false
+		},
+		{
+			"lane": 1098,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 11.199999999999999,
+			"max_grade": 0.249,
+			"max_cross_slope": 0.095000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1100,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 23.199999999999999,
+			"max_grade": 0.218,
+			"max_cross_slope": 0.087999999999999995,
+			"bridge": false
+		},
+		{
+			"lane": 1101,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 24.399999999999999,
+			"max_grade": 0.28199999999999997,
+			"max_cross_slope": 0.039,
+			"bridge": false
+		},
+		{
+			"lane": 1110,
+			"reasons": [
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 13.800000000000001,
+			"max_grade": 0.13400000000000001,
+			"max_cross_slope": 0.129,
+			"bridge": false
+		},
+		{
+			"lane": 1111,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.699999999999999,
+			"max_grade": 0.11899999999999999,
+			"max_cross_slope": 0.055,
+			"bridge": false
+		},
+		{
+			"lane": 1112,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 1,
+			"max_step_cm": 12.6,
+			"max_grade": 0.129,
+			"max_cross_slope": 0.02,
+			"bridge": false
+		},
+		{
+			"lane": 1146,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 2.5,
+			"max_grade": 0.024,
+			"max_cross_slope": 0.043999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1149,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 34,
+			"max_step_cm": 67.299999999999997,
+			"max_grade": 1.077,
+			"max_cross_slope": 0.16900000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1150,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 32,
+			"max_step_cm": 22,
+			"max_grade": 1.5269999999999999,
+			"max_cross_slope": 0.034000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1157,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 31.100000000000001,
+			"max_grade": 0.159,
+			"max_cross_slope": 0.033000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1158,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 15.800000000000001,
+			"max_grade": 0.17000000000000001,
+			"max_cross_slope": 0.019,
+			"bridge": false
+		},
+		{
+			"lane": 1160,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 47,
+			"max_grade": 0.30099999999999999,
+			"max_cross_slope": 0.039,
+			"bridge": false
+		},
+		{
+			"lane": 1166,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 3.2999999999999998,
+			"max_grade": 0.16700000000000001,
+			"max_cross_slope": 0.096000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1167,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 40.5,
+			"max_grade": 0.26600000000000001,
+			"max_cross_slope": 0.095000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1168,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.300000000000001,
+			"max_grade": 0.246,
+			"max_cross_slope": 0.082000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 1169,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 21.800000000000001,
+			"max_grade": 0.32500000000000001,
+			"max_cross_slope": 0.23300000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1170,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.1,
+			"max_grade": 0.13700000000000001,
+			"max_cross_slope": 0.094,
+			"bridge": false
+		},
+		{
+			"lane": 1171,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 25.100000000000001,
+			"max_grade": 0.379,
+			"max_cross_slope": 0.076999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1179,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15,
+			"max_grade": 0.20300000000000001,
+			"max_cross_slope": 0.033000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1180,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.9,
+			"max_grade": 0.11700000000000001,
+			"max_cross_slope": 0.017000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1186,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 4.5,
+			"max_grade": 0.048000000000000001,
+			"max_cross_slope": 0.012999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1188,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 5.2000000000000002,
+			"max_grade": 0.114,
+			"max_cross_slope": 0.058000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 1189,
+			"reasons": [
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 21.399999999999999,
+			"max_grade": 0.14799999999999999,
+			"max_cross_slope": 0.109,
+			"bridge": false
+		},
+		{
+			"lane": 1190,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 58.799999999999997,
+			"max_grade": 0.58299999999999996,
+			"max_cross_slope": 0.20300000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1219,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15,
+			"max_grade": 0.14199999999999999,
+			"max_cross_slope": 0.017999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1223,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.300000000000001,
+			"max_grade": 0.17100000000000001,
+			"max_cross_slope": 0.017000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1224,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.5,
+			"max_grade": 0.153,
+			"max_cross_slope": 0.099000000000000005,
+			"bridge": false
+		},
+		{
+			"lane": 1225,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 2,
+			"max_step_cm": 15.5,
+			"max_grade": 0.159,
+			"max_cross_slope": 0.073999999999999996,
+			"bridge": false
+		},
+		{
+			"lane": 1226,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 16,
+			"max_step_cm": 102.40000000000001,
+			"max_grade": 1.242,
+			"max_cross_slope": 0.78200000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 1277,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 53.899999999999999,
+			"max_grade": 0.28100000000000003,
+			"max_cross_slope": 0.17199999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1325,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 425.19999999999999,
+			"max_grade": 4.5540000000000003,
+			"max_cross_slope": 0.025999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1326,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 630,
+			"max_grade": 6.7439999999999998,
+			"max_cross_slope": 0.0080000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1353,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 34,
+			"max_step_cm": 67.200000000000003,
+			"max_grade": 0.73499999999999999,
+			"max_cross_slope": 0.11899999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1354,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 34,
+			"max_step_cm": 18.600000000000001,
+			"max_grade": 0.20899999999999999,
+			"max_cross_slope": 0.036999999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 1355,
+			"reasons": [
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.5,
+			"max_grade": 0.124,
+			"max_cross_slope": 0.16200000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1356,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.9,
+			"max_grade": 0.13600000000000001,
+			"max_cross_slope": 0.085000000000000006,
+			"bridge": false
+		},
+		{
+			"lane": 1389,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 2,
+			"max_step_cm": 10.300000000000001,
+			"max_grade": 0.11700000000000001,
+			"max_cross_slope": 0.050999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1412,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 22,
+			"max_step_cm": 17.100000000000001,
+			"max_grade": 0.18099999999999999,
+			"max_cross_slope": 0.080000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1413,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 17,
+			"max_step_cm": 87.400000000000006,
+			"max_grade": 1.446,
+			"max_cross_slope": 0.070000000000000007,
+			"bridge": false
+		},
+		{
+			"lane": 1414,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 5.7000000000000002,
+			"max_grade": 0.067000000000000004,
+			"max_cross_slope": 0.073999999999999996,
+			"bridge": false
+		},
+		{
+			"lane": 1430,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 13.300000000000001,
+			"max_grade": 0.13500000000000001,
+			"max_cross_slope": 0.042000000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 1431,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 28.399999999999999,
+			"max_grade": 0.151,
+			"max_cross_slope": 0.039,
+			"bridge": false
+		},
+		{
+			"lane": 1432,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 6.7000000000000002,
+			"max_grade": 0.068000000000000005,
+			"max_cross_slope": 0.021999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1436,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 31.100000000000001,
+			"max_grade": 0.58199999999999996,
+			"max_cross_slope": 0.307,
+			"bridge": false
+		},
+		{
+			"lane": 1437,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 29.899999999999999,
+			"max_grade": 0.312,
+			"max_cross_slope": 0.027,
+			"bridge": false
+		},
+		{
+			"lane": 1438,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 18,
+			"max_step_cm": 165.09999999999999,
+			"max_grade": 1.415,
+			"max_cross_slope": 0.85699999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 1439,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 15,
+			"max_step_cm": 47.700000000000003,
+			"max_grade": 1.4239999999999999,
+			"max_cross_slope": 0.374,
+			"bridge": false
+		},
+		{
+			"lane": 1474,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 18.100000000000001,
+			"max_grade": 0.18099999999999999,
+			"max_cross_slope": 0.043999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1475,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.199999999999999,
+			"max_grade": 0.17999999999999999,
+			"max_cross_slope": 0.080000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1490,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 6,
+			"max_step_cm": 17.399999999999999,
+			"max_grade": 0.16400000000000001,
+			"max_cross_slope": 0.062,
+			"bridge": false
+		},
+		{
+			"lane": 1498,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.300000000000001,
+			"max_grade": 0.13100000000000001,
+			"max_cross_slope": 0.053999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1508,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 28.800000000000001,
+			"max_grade": 0.222,
+			"max_cross_slope": 0.13100000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1509,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 31.199999999999999,
+			"max_grade": 0.24099999999999999,
+			"max_cross_slope": 0.096000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1510,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 3,
+			"max_grade": 0.045999999999999999,
+			"max_cross_slope": 0.14999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1511,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1.6000000000000001,
+			"max_grade": 0.047,
+			"max_cross_slope": 0.20100000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1514,
+			"reasons": [
+				"no_ground",
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 15.800000000000001,
+			"max_grade": 0.114,
+			"max_cross_slope": 0.17799999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1515,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 19.399999999999999,
+			"max_grade": 0.28299999999999997,
+			"max_cross_slope": 0.10000000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1521,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.800000000000001,
+			"max_grade": 0.11700000000000001,
+			"max_cross_slope": 0.089999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1525,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.5,
+			"max_grade": 0.16800000000000001,
+			"max_cross_slope": 0.039,
+			"bridge": false
+		},
+		{
+			"lane": 1526,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.699999999999999,
+			"max_grade": 0.182,
+			"max_cross_slope": 0.114,
+			"bridge": false
+		},
+		{
+			"lane": 1529,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 5,
+			"max_grade": 0.17199999999999999,
+			"max_cross_slope": 0.063,
+			"bridge": false
+		},
+		{
+			"lane": 1530,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 12,
+			"max_step_cm": 36.700000000000003,
+			"max_grade": 0.27100000000000002,
+			"max_cross_slope": 0.13200000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1545,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.4,
+			"max_grade": 0.158,
+			"max_cross_slope": 0.039,
+			"bridge": false
+		},
+		{
+			"lane": 1546,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 4,
+			"max_step_cm": 24.699999999999999,
+			"max_grade": 0.16700000000000001,
+			"max_cross_slope": 0.050999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1554,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 1.5,
+			"max_grade": 0.0089999999999999993,
+			"max_cross_slope": 0.042999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1562,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 3.1000000000000001,
+			"max_grade": 0.031,
+			"max_cross_slope": 0.047,
+			"bridge": false
+		},
+		{
+			"lane": 1566,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 3,
+			"max_step_cm": 0,
+			"max_grade": 0,
+			"max_cross_slope": 0,
+			"bridge": false
+		},
+		{
+			"lane": 1568,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 5.5,
+			"max_grade": 0.053999999999999999,
+			"max_cross_slope": 0.13100000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1570,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.199999999999999,
+			"max_grade": 0.13200000000000001,
+			"max_cross_slope": 0.071999999999999995,
+			"bridge": false
+		},
+		{
+			"lane": 1601,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 23.399999999999999,
+			"max_grade": 0.19400000000000001,
+			"max_cross_slope": 0.69299999999999995,
+			"bridge": false
+		},
+		{
+			"lane": 1602,
+			"reasons": [
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.699999999999999,
+			"max_grade": 0.13600000000000001,
+			"max_cross_slope": 0.251,
+			"bridge": false
+		},
+		{
+			"lane": 1607,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade"
+			],
+			"no_ground": 1,
+			"max_step_cm": 34.200000000000003,
+			"max_grade": 0.216,
+			"max_cross_slope": 0.070999999999999994,
+			"bridge": false
+		},
+		{
+			"lane": 1608,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 12.4,
+			"max_grade": 0.11700000000000001,
+			"max_cross_slope": 0.055,
+			"bridge": false
+		},
+		{
+			"lane": 1617,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 271.80000000000001,
+			"max_grade": 3.056,
+			"max_cross_slope": 0.45700000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1628,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.300000000000001,
+			"max_grade": 0.14599999999999999,
+			"max_cross_slope": 0.092999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1636,
+			"reasons": [
+				"no_ground",
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 144.5,
+			"max_grade": 1.2569999999999999,
+			"max_cross_slope": 0.48299999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 1643,
+			"reasons": [
+				"no_ground",
+				"step"
+			],
+			"no_ground": 2,
+			"max_step_cm": 28.300000000000001,
+			"max_grade": 0.14499999999999999,
+			"max_cross_slope": 0.069000000000000006,
+			"bridge": false
+		},
+		{
+			"lane": 1652,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.399999999999999,
+			"max_grade": 0.12,
+			"max_cross_slope": 0.034000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1653,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 14.699999999999999,
+			"max_grade": 0.10199999999999999,
+			"max_cross_slope": 0.042999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1679,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.399999999999999,
+			"max_grade": 0.153,
+			"max_cross_slope": 0.02,
+			"bridge": false
+		},
+		{
+			"lane": 1680,
+			"reasons": [
+				"step"
+			],
+			"no_ground": 0,
+			"max_step_cm": 15.1,
+			"max_grade": 0.13600000000000001,
+			"max_cross_slope": 0.025999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1681,
+			"reasons": [
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 8.4000000000000004,
+			"max_grade": 0.20499999999999999,
+			"max_cross_slope": 0.036999999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 1682,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 32,
+			"max_grade": 0.19600000000000001,
+			"max_cross_slope": 0.074999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1683,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 21.199999999999999,
+			"max_grade": 0.16200000000000001,
+			"max_cross_slope": 0.024,
+			"bridge": false
+		},
+		{
+			"lane": 1684,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 31.199999999999999,
+			"max_grade": 0.19700000000000001,
+			"max_cross_slope": 0.016,
+			"bridge": false
+		},
+		{
+			"lane": 1685,
+			"reasons": [
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 11.699999999999999,
+			"max_grade": 0.254,
+			"max_cross_slope": 0.25700000000000001,
+			"bridge": false
+		},
+		{
+			"lane": 1686,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 52.799999999999997,
+			"max_grade": 0.441,
+			"max_cross_slope": 0.40999999999999998,
+			"bridge": false
+		},
+		{
+			"lane": 1687,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 75.5,
+			"max_grade": 0.57799999999999996,
+			"max_cross_slope": 0.38,
+			"bridge": false
+		},
+		{
+			"lane": 1699,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 22.300000000000001,
+			"max_grade": 0.22,
+			"max_cross_slope": 0.019,
+			"bridge": false
+		},
+		{
+			"lane": 1745,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 17.199999999999999,
+			"max_grade": 0.19,
+			"max_cross_slope": 0.23699999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1746,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.899999999999999,
+			"max_grade": 0.157,
+			"max_cross_slope": 0.124,
+			"bridge": false
+		},
+		{
+			"lane": 1790,
+			"reasons": [
+				"no_ground",
+				"step",
+				"cross_slope"
+			],
+			"no_ground": 1,
+			"max_step_cm": 13.699999999999999,
+			"max_grade": 0.14599999999999999,
+			"max_cross_slope": 0.39500000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1791,
+			"reasons": [
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.69999999999999996,
+			"max_grade": 0.034000000000000002,
+			"max_cross_slope": 0.105,
+			"bridge": false
+		},
+		{
+			"lane": 1799,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 5.5,
+			"max_grade": 0.056000000000000001,
+			"max_cross_slope": 0.031,
+			"bridge": false
+		},
+		{
+			"lane": 1809,
+			"reasons": [
+				"no_ground"
+			],
+			"no_ground": 1,
+			"max_step_cm": 3.7999999999999998,
+			"max_grade": 0.058000000000000003,
+			"max_cross_slope": 0.042999999999999997,
+			"bridge": false
+		},
+		{
+			"lane": 1810,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 31.100000000000001,
+			"max_grade": 0.16500000000000001,
+			"max_cross_slope": 0.041000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1841,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 22.199999999999999,
+			"max_grade": 0.158,
+			"max_cross_slope": 0.025999999999999999,
+			"bridge": false
+		},
+		{
+			"lane": 1917,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 101.90000000000001,
+			"max_grade": 0.78100000000000003,
+			"max_cross_slope": 0.33000000000000002,
+			"bridge": false
+		},
+		{
+			"lane": 1918,
+			"reasons": [
+				"step",
+				"grade",
+				"cross_slope"
+			],
+			"no_ground": 0,
+			"max_step_cm": 68.400000000000006,
+			"max_grade": 0.53900000000000003,
+			"max_cross_slope": 0.34200000000000003,
+			"bridge": false
+		},
+		{
+			"lane": 1943,
+			"reasons": [
+				"step",
+				"grade"
+			],
+			"no_ground": 0,
+			"max_step_cm": 16.899999999999999,
+			"max_grade": 0.19700000000000001,
+			"max_cross_slope": 0.014,
+			"bridge": false
+		}
+	]
+}

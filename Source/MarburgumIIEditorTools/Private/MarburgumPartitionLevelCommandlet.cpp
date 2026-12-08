@@ -1,12 +1,18 @@
 #include "MarburgumPartitionLevelCommandlet.h"
 #include "MarburgumEditorMaps.h"
 
+#include "Algo/Count.h"
 #include "Algo/Transform.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "EngineUtils.h"
 #include "FileHelpers.h"
 #include "HAL/FileManager.h"
+#include "Dom/JsonObject.h"
+#include "MarburgumCarLaneRoutes.h"
+#include "MarburgumCarLanes.h"
 #include "MarburgumGroundFile.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 #include "MarburgumPlants.h"
 #include "MarburgumStreetFurniture.h"
 #include "MarburgumStreetFurnitureActor.h"
@@ -142,9 +148,261 @@ namespace MarburgumPartitionLevel
         return true;
     }
 
-    // The street lamps', the plants' and the street furniture's ground. Returns the process exit code.
-    int32 WriteGroundFiles(const UWorld& World)
+    // ---- The car lanes (ADR-104) ----
+
+    /** A lane fails the screen past any of these (traffic audit A-06's in-level screen, A-15 for bridges). */
+    constexpr double ScreenStepCm = 12.0;      // a kerb or a lip: the ground leaving the lane's own grade
+    constexpr double ScreenGrade = 0.15;       // 15 % up or down
+    constexpr double ScreenCrossSlope = 0.10;  // 10 % across the lane
+    constexpr double ScreenSampleCm = 100.0;
+
+    /** Walkable surfaces (normal at least 0.7 up) under a lane point: within 3 m of its survey, or any height on a bridge. */
+    TArray<double> GroundCandidates(const UWorld& World, const FVector& Survey, bool bBridge)
     {
+        constexpr double WindowCm = 300.0;
+        const FVector From = bBridge ? FVector(Survey.X, Survey.Y, 30000.0) : Survey + FVector(0.0, 0.0, WindowCm);
+        const FVector To = bBridge ? FVector(Survey.X, Survey.Y, -5000.0) : Survey - FVector(0.0, 0.0, WindowCm);
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(MarburgumCarLaneScreen), true);
+        TArray<FHitResult> Hits;
+        World.LineTraceMultiByObjectType(Hits, From, To, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllStaticObjects), Params);
+        TArray<double> Out;
+        for (const FHitResult& Hit : Hits)
+        {
+            if (Hit.ImpactNormal.Z >= 0.7 && !Out.ContainsByPredicate([&](double Z) { return FMath::Abs(Z - Hit.ImpactPoint.Z) < 2.0; }))
+            {
+                Out.Add(Hit.ImpactPoint.Z);
+            }
+        }
+        return Out;
+    }
+
+    /**
+     * The surface a lane runs on, sample by sample: of each sample's walkable surfaces, the run with the least climbing and
+     * dropping between samples, drawn towards the surveyed top (on a bridge only at its two ends, where the surveyed top
+     * is the road off the deck). A single stray hit (a bench, a railing, an arch) cannot then take a sample, and a deck
+     * is found by its continuity with the roads either side. Unset where a sample has no surface.
+     */
+    TArray<TOptional<double>> GroundAlong(const TArray<TArray<double>>& Candidates, const TArray<double>& Survey, bool bBridge)
+    {
+        constexpr double SurveyWeight = 0.2;
+        const int32 N = Candidates.Num();
+        TArray<TOptional<double>> Out;
+        Out.SetNum(N);
+        TArray<TArray<double>> Cost;
+        TArray<TArray<int32>> From;
+        Cost.SetNum(N);
+        From.SetNum(N);
+        for (int32 K = 0; K < N; ++K)
+        {
+            const bool bPulled = !bBridge || K == 0 || K == N - 1;
+            const bool bStart = K == 0 || Candidates[K - 1].IsEmpty();
+            for (const double Z : Candidates[K])
+            {
+                const double Pull = bPulled ? SurveyWeight * FMath::Abs(Z - Survey[K]) : 0.0;
+                double Best = 0.0;
+                int32 BestFrom = INDEX_NONE;
+                if (!bStart)
+                {
+                    Best = TNumericLimits<double>::Max();
+                    for (int32 J = 0; J < Candidates[K - 1].Num(); ++J)
+                    {
+                        const double C = Cost[K - 1][J] + FMath::Abs(Z - Candidates[K - 1][J]);
+                        if (C < Best) { Best = C; BestFrom = J; }
+                    }
+                }
+                Cost[K].Add(Best + Pull);
+                From[K].Add(BestFrom);
+            }
+        }
+        // Back from the end of each run of samples that have a surface.
+        for (int32 K = N - 1; K >= 0; --K)
+        {
+            if (Candidates[K].IsEmpty() || (K + 1 < N && !Candidates[K + 1].IsEmpty())) { continue; }
+            int32 Pick = 0;
+            for (int32 J = 1; J < Cost[K].Num(); ++J) { if (Cost[K][J] < Cost[K][Pick]) { Pick = J; } }
+            for (int32 I = K; I >= 0 && Pick != INDEX_NONE && !Candidates[I].IsEmpty(); --I)
+            {
+                Out[I] = Candidates[I][Pick];
+                Pick = From[I][Pick];
+            }
+        }
+        return Out;
+    }
+
+    /**
+     * Grounds the car lanes on the whole level and screens every lane at 1 m (ADR-104). Writes the ground file beside the
+     * lanes and lent_car_lanes_screen.json. Returns false if a file could not be written.
+     */
+    bool WriteCarLanes(const UWorld& World)
+    {
+        using namespace MarburgumII::CarLanes;
+        FString Text;
+        FString Error;
+        FNetwork Network;
+        if (!ReadPlacements(LanesFile, Text) || !Parse(Text, Network, Error))
+        {
+            UE_LOG(LogMarburgumPartitionLevel, Error, TEXT("MB2PARTITION car lanes: %s"), *Error);
+            return false;
+        }
+        TArray<TOptional<double>> PointGround;
+        TArray<TSharedPtr<FJsonValue>> Flagged;
+        int32 Passed = 0, Missing = 0, Steps = 0, Grades = 0, Crosses = 0;
+        double ScreenedKm = 0.0, PassedKm = 0.0;
+        for (const FLane& Lane : Network.Lanes)
+        {
+            const bool bBridge = Lane.bBridge;
+            const double HalfAcross = FMath::Max(50.0, Lane.WidthM * 50.0 - 30.0);
+            // Dense samples along the lane, keeping which of them are the lane's own points.
+            TArray<FVector> Samples;
+            TArray<FVector> Rights;
+            TArray<int32> VertexSample;
+            VertexSample.Add(0);
+            Samples.Add(Lane.Points[0]);
+            for (int32 Seg = 1; Seg < Lane.Points.Num(); ++Seg)
+            {
+                const FVector A = Lane.Points[Seg - 1], B = Lane.Points[Seg];
+                const int32 Count = FMath::Max(1, FMath::CeilToInt(FVector::Dist2D(A, B) / ScreenSampleCm));
+                const FVector Right = FVector::CrossProduct(FVector::UpVector, (B - A).GetSafeNormal2D());
+                if (Rights.IsEmpty()) { Rights.Add(Right); }
+                for (int32 K = 1; K <= Count; ++K)
+                {
+                    Samples.Add(FMath::Lerp(A, B, static_cast<double>(K) / Count));
+                    Rights.Add(Right);
+                }
+                VertexSample.Add(Samples.Num() - 1);
+            }
+            TArray<TArray<double>> Candidates;
+            TArray<double> Survey;
+            for (const FVector& S : Samples)
+            {
+                Candidates.Add(GroundCandidates(World, S, bBridge));
+                Survey.Add(S.Z);
+            }
+            const TArray<TOptional<double>> Ground = GroundAlong(Candidates, Survey, bBridge);
+            for (const int32 S : VertexSample) { PointGround.Add(Ground[S]); }
+
+            int32 NoGround = 0;
+            double MaxStep = 0.0, MaxGrade = 0.0, MaxCross = 0.0;
+            for (int32 K = 0; K < Samples.Num(); ++K)
+            {
+                if (!Ground[K]) { ++NoGround; continue; }
+                const double Z = *Ground[K];
+                if (K >= 1 && Ground[K - 1])
+                {
+                    MaxGrade = FMath::Max(MaxGrade, FMath::Abs(Z - *Ground[K - 1]) / FMath::Max(1.0, FVector::Dist2D(Samples[K], Samples[K - 1])));
+                }
+                if (K >= 2 && Ground[K - 1] && Ground[K - 2])
+                {
+                    // Against the straight continuation of the last two samples: a change of grade is not a step.
+                    MaxStep = FMath::Max(MaxStep, FMath::Abs(Z - (2.0 * *Ground[K - 1] - *Ground[K - 2])));
+                }
+                // Across the lane: the surfaces at its two wheel tracks nearest the lane's own.
+                const auto Nearest = [&](const FVector& At)
+                {
+                    TOptional<double> Best;
+                    for (const double C : GroundCandidates(World, FVector(At.X, At.Y, Z), false))
+                    {
+                        if (!Best || FMath::Abs(C - Z) < FMath::Abs(*Best - Z)) { Best = C; }
+                    }
+                    return Best;
+                };
+                const TOptional<double> L = Nearest(Samples[K] - Rights[K] * HalfAcross);
+                const TOptional<double> R = Nearest(Samples[K] + Rights[K] * HalfAcross);
+                if (L && R) { MaxCross = FMath::Max(MaxCross, FMath::Abs(*L - *R) / (2.0 * HalfAcross)); }
+            }
+            ScreenedKm += Lane.LengthM / 1000.0;
+            TArray<TSharedPtr<FJsonValue>> Reasons;
+            if (NoGround > 0) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("no_ground"))); ++Missing; }
+            if (MaxStep > ScreenStepCm) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("step"))); ++Steps; }
+            if (MaxGrade > ScreenGrade) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("grade"))); ++Grades; }
+            if (MaxCross > ScreenCrossSlope) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("cross_slope"))); ++Crosses; }
+            if (Reasons.IsEmpty())
+            {
+                ++Passed;
+                PassedKm += Lane.LengthM / 1000.0;
+                continue;
+            }
+            auto Row = MakeShared<FJsonObject>();
+            Row->SetNumberField(TEXT("lane"), Lane.Id);
+            Row->SetArrayField(TEXT("reasons"), Reasons);
+            Row->SetNumberField(TEXT("no_ground"), NoGround);
+            Row->SetNumberField(TEXT("max_step_cm"), FMath::RoundToDouble(MaxStep * 10.0) / 10.0);
+            Row->SetNumberField(TEXT("max_grade"), FMath::RoundToDouble(MaxGrade * 1000.0) / 1000.0);
+            Row->SetNumberField(TEXT("max_cross_slope"), FMath::RoundToDouble(MaxCross * 1000.0) / 1000.0);
+            Row->SetBoolField(TEXT("bridge"), bBridge);
+            Flagged.Add(MakeShared<FJsonValueObject>(Row));
+        }
+        // Connectors: each point on the surface nearest the straight line between the grounded ends of its two lanes.
+        int32 LanePoint = 0;
+        TArray<int32> LaneStart;
+        for (const FLane& Lane : Network.Lanes)
+        {
+            LaneStart.Add(LanePoint);
+            LanePoint += Lane.Points.Num();
+        }
+        for (const FConnector& C : Network.Connectors)
+        {
+            const TOptional<double> A = PointGround[LaneStart[C.From] + Network.Lanes[C.From].Points.Num() - 1];
+            const TOptional<double> B = PointGround[LaneStart[C.To]];
+            for (int32 K = 0; K < C.Points.Num(); ++K)
+            {
+                const double T = C.Points.Num() > 1 ? static_cast<double>(K) / (C.Points.Num() - 1) : 0.0;
+                const double Expected = A && B ? FMath::Lerp(*A, *B, T) : A ? *A : B ? *B : C.Points[K].Z;
+                TOptional<double> Best;
+                for (const double Z : GroundCandidates(World, FVector(C.Points[K].X, C.Points[K].Y, Expected), false))
+                {
+                    if (!Best || FMath::Abs(Z - Expected) < FMath::Abs(*Best - Expected)) { Best = Z; }
+                }
+                PointGround.Add(Best);
+            }
+        }
+        const FString GroundPath = FPaths::Combine(FPaths::ProjectContentDir(), MarburgumII::GroundFile::PathFor(LanesFile));
+        if (!FFileHelper::SaveStringToFile(MarburgumII::GroundFile::Write(MarburgumII::GroundFile::Fingerprint(Text), PointGround), *GroundPath,
+                FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+        {
+            UE_LOG(LogMarburgumPartitionLevel, Error, TEXT("MB2PARTITION could not write %s"), *GroundPath);
+            return false;
+        }
+        const int32 Unset = static_cast<int32>(Algo::CountIf(PointGround, [](const TOptional<double>& Z) { return !Z.IsSet(); }));
+        UE_LOG(LogMarburgumPartitionLevel, Display, TEXT("MB2PARTITION ground of=car_lanes items=%d grounded=%d no_ground=%d file=%s"),
+            PointGround.Num(), PointGround.Num() - Unset, Unset, *GroundPath);
+
+        auto Root = MakeShared<FJsonObject>();
+        Root->SetStringField(TEXT("format"), TEXT("marburgumii.car_lanes_screen"));
+        Root->SetNumberField(TEXT("version"), 1);
+        Root->SetStringField(TEXT("lanes_fingerprint"), MarburgumII::GroundFile::Fingerprint(Text));
+        auto Rules = MakeShared<FJsonObject>();
+        Rules->SetNumberField(TEXT("step_cm"), ScreenStepCm);
+        Rules->SetNumberField(TEXT("grade"), ScreenGrade);
+        Rules->SetNumberField(TEXT("cross_slope"), ScreenCrossSlope);
+        Rules->SetNumberField(TEXT("sample_cm"), ScreenSampleCm);
+        Root->SetObjectField(TEXT("rules"), Rules);
+        auto Summary = MakeShared<FJsonObject>();
+        Summary->SetNumberField(TEXT("lanes"), Network.Lanes.Num());
+        Summary->SetNumberField(TEXT("passed"), Passed);
+        Summary->SetNumberField(TEXT("passed_km_share"), ScreenedKm > 0 ? FMath::RoundToDouble(PassedKm / ScreenedKm * 1000.0) / 1000.0 : 0.0);
+        Summary->SetNumberField(TEXT("no_ground"), Missing);
+        Summary->SetNumberField(TEXT("step"), Steps);
+        Summary->SetNumberField(TEXT("grade"), Grades);
+        Summary->SetNumberField(TEXT("cross_slope"), Crosses);
+        Root->SetObjectField(TEXT("summary"), Summary);
+        Root->SetArrayField(TEXT("flagged"), Flagged);
+        FString Json;
+        FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
+        const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Marburgum/Traffic/lent_car_lanes_screen.json"));
+        if (!FFileHelper::SaveStringToFile(Json + TEXT("\n"), *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+        {
+            UE_LOG(LogMarburgumPartitionLevel, Error, TEXT("MB2PARTITION could not write %s"), *Path);
+            return false;
+        }
+        UE_LOG(LogMarburgumPartitionLevel, Display, TEXT("MB2PARTITION car_lane_screen lanes=%d passed=%d passed_km_share=%.3f no_ground=%d step=%d grade=%d cross_slope=%d file=%s"),
+            Network.Lanes.Num(), Passed, ScreenedKm > 0 ? PassedKm / ScreenedKm : 0.0, Missing, Steps, Grades, Crosses, *Path);
+        return true;
+    }
+    // The street lamps', the plants' and the street furniture's ground. Returns the process exit code.
+    int32 WriteGroundFiles(const UWorld& World, const FString& Only)
+    {
+        if (Only == TEXT("car_lanes")) { return WriteCarLanes(World) ? 0 : 1; }
         FString Error;
         FString Text;
         TArray<FVector> Surveyed;
@@ -183,8 +441,12 @@ namespace MarburgumPartitionLevel
         }
         Surveyed.Reset();
         Algo::Transform(Pieces, Surveyed, [](const MarburgumII::StreetFurniture::FPiece& Piece) { return Piece.Location; });
-        return WriteGround(World, TEXT("street_furniture"), MarburgumII::StreetFurniture::FurnitureFile, Text, Surveyed,
-            &UMarburgumStreetFurnitureSubsystem::FindGround) ? 0 : 1;
+        if (!WriteGround(World, TEXT("street_furniture"), MarburgumII::StreetFurniture::FurnitureFile, Text, Surveyed,
+            &UMarburgumStreetFurnitureSubsystem::FindGround))
+        {
+            return 1;
+        }
+        return WriteCarLanes(World) ? 0 : 1;
     }
 
     // The one HLOD layer: merged meshes, no parent.
@@ -253,7 +515,9 @@ int32 UMarburgumPartitionLevelCommandlet::Main(const FString& Params)
     }
     if (bGround)
     {
-        return WriteGroundFiles(*World);
+        FString Only;
+        FParse::Value(*Params, TEXT("Only="), Only);
+        return WriteGroundFiles(*World, Only);
     }
 
     TArray<UPackage*> Dirty;

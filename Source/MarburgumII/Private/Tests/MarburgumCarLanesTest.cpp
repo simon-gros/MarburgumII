@@ -10,6 +10,7 @@
 #include "MarburgumCarLaneRoutes.h"
 #include "MarburgumCarLanes.h"
 #include "MarburgumGameState.h"
+#include "MarburgumGroundFile.h"
 #include "MarburgumTrafficRoute.h"
 #include "MarburgumTrafficSignal.h"
 #include "MarburgumVehicle.h"
@@ -24,13 +25,20 @@ namespace MarburgumCarLanesTests
 {
     using namespace MarburgumII::CarLanes;
 
-    bool Load(FAutomationTestBase& Test, FNetwork& Network)
+    bool Load(FAutomationTestBase& Test, FNetwork& Network, FString* OutText = nullptr)
     {
         FString Json;
         const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), LanesFile);
         if (!Test.TestTrue(*FString::Printf(TEXT("Read %s"), *Path), FFileHelper::LoadFileToString(Json, *Path))) { return false; }
         FString Error;
-        return Test.TestTrue(*FString::Printf(TEXT("Parse car lanes: %s"), *Error), Parse(Json, Network, Error));
+        if (!Parse(Json, Network, Error)) { Test.AddError(FString::Printf(TEXT("Parse car lanes: %s"), *Error)); return false; }
+        // The in-level screen (ADR-104) must be for this very file.
+        FString Screen;
+        const FString ScreenPath = FPaths::Combine(FPaths::ProjectContentDir(), ScreenFile);
+        if (!Test.TestTrue(TEXT("Read the lanes' screen"), FFileHelper::LoadFileToString(Screen, *ScreenPath))) { return false; }
+        if (!ApplyScreen(Screen, MarburgumII::GroundFile::Fingerprint(Json), Network, Error)) { Test.AddError(FString::Printf(TEXT("Lanes' screen: %s"), *Error)); return false; }
+        if (OutText) { *OutText = Json; }
+        return true;
     }
 
     /** A real lane, a connector turning this way and the lane after it, all fit to drive. */
@@ -160,7 +168,8 @@ namespace MarburgumCarLanesTests
             const FVector Heading = (Start[1] - Start[0]).GetSafeNormal2D();
             FActorSpawnParameters Spawn;
             Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-            Car = World->SpawnActor<AMarburgumVehicle>(Start[0] + Heading * 300.0 + FVector(0, 0, 65), Heading.Rotation(), Spawn);
+            // On the flat test ground, not at the surveyed height the file now carries.
+            Car = World->SpawnActor<AMarburgumVehicle>(FVector(Start[0].X, Start[0].Y, 0.0) + Heading * 300.0 + FVector(0, 0, 65), Heading.Rotation(), Spawn);
             Car->ImportedTuningId = TEXT("vw_golf_ii");
             Car->TrafficRoute = Routes.Lanes[Chain.From];
             World->SetGameState(State);
@@ -208,7 +217,26 @@ bool FMarburgumCarLanesTest::RunTest(const FString& Parameters)
 {
     using namespace MarburgumII::CarLanes;
     FNetwork Network;
-    if (!MarburgumCarLanesTests::Load(*this, Network)) { return false; }
+    FString Text;
+    if (!MarburgumCarLanesTests::Load(*this, Network, &Text)) { return false; }
+    // The ground file (ADR-104) is for this file and grounds nearly every point.
+    {
+        FString GroundJson, Error;
+        TArray<TOptional<double>> Ground;
+        const TArray<FVector> Survey = MarburgumCarLaneRoutes::SurveyPoints(Network);
+        const FString GroundPath = FPaths::Combine(FPaths::ProjectContentDir(), MarburgumII::GroundFile::PathFor(LanesFile));
+        if (TestTrue(TEXT("Read the lanes' ground file"), FFileHelper::LoadFileToString(GroundJson, *GroundPath))
+            && TestTrue(*FString::Printf(TEXT("The ground file is for these lanes: %s"), *Error),
+                MarburgumII::GroundFile::Parse(GroundJson, MarburgumII::GroundFile::Fingerprint(Text), Survey.Num(), Ground, Error)))
+        {
+            const int32 Grounded = Ground.FilterByPredicate([](const TOptional<double>& Z) { return Z.IsSet(); }).Num();
+            int32 Failed = 0;
+            for (const FLane& Lane : Network.Lanes) { Failed += Lane.bScreenFailed ? 1 : 0; }
+            AddInfo(FString::Printf(TEXT("ground: %d of %d points; screen: %d of %d lanes failed"), Grounded, Survey.Num(), Failed, Network.Lanes.Num()));
+            TestTrue(TEXT("At least 99 %% of lane points are on the level"), Grounded >= Survey.Num() * 99 / 100);
+            TestTrue(TEXT("Most lanes pass the in-level screen"), Failed < Network.Lanes.Num() / 4);
+        }
+    }
     const TArray<FString> Problems = MarburgumII::CarLanes::Problems(Network);
     for (int32 I = 0; I < FMath::Min(Problems.Num(), 10); ++I) { AddError(Problems[I]); }
     TestEqual(TEXT("The network is consistent"), Problems.Num(), 0);

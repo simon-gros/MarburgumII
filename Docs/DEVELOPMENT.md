@@ -118,7 +118,8 @@ cargo run --release --manifest-path tools/lent-ground/Cargo.toml -- surface-kind
 # square, screened against the paving with the buildings; summary in the file (drivable share, lanes on paving, tight turns).
 cargo run --release --manifest-path tools/lent-ground/Cargo.toml -- car-lanes --osm Data/World/lent_ground/osm_lent.json.gz \
     --buildings Data/World/lent_ground/buildings.json --placed Data/World/lent_ground/placed_buildings.txt \
-    --out Content/Marburgum/Traffic/lent_car_lanes.json
+    --top Data/World/lent_ground/top.bin --out Content/Marburgum/Traffic/lent_car_lanes.json
+# then ground and screen them on the whole level (ADR-104): scripts/partition-world ground writes lent_car_lanes_ground.json.
 # Place names (ADR-063): the register's districts and the heritage register's bespoke landmarks from the original's data,
 # the named streets and squares from the OpenStreetMap extract, in one file the server and the client read; then put the
 # launch map's Lent area back to the original's areas.json strip, so the quarters name the rest.
