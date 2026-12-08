@@ -78,8 +78,8 @@ namespace MarburgumPlantContent
             }
             Material->MaterialDomain = MD_Surface;
             Material->BlendMode = BLEND_Opaque;
-            Material->bUsedWithInstancedStaticMeshes = true;
-            Material->bUsedWithStaticLighting = false;
+            Material->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes, true);
+            Material->SetUsageByFlag(MATUSAGE_StaticLighting, false);
             Dirty.AddUnique(Package);
             return Material;
         }
@@ -291,7 +291,7 @@ namespace MarburgumStreetKitContent
         }
         // Saved every time: a material copied from another project recompiles at every launch until it is resaved here.
         Paint->Modify();
-        Paint->bUsedWithInstancedStaticMeshes = true;
+        Paint->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes, true);
         Paint->PreEditChange(nullptr);
         Paint->PostEditChange();
         Paint->MarkPackageDirty();

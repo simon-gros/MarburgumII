@@ -879,7 +879,7 @@ void UMarburgumStreetSubsystem::Step(double Time)
     UpdateHour(Time);
     MarkSeenAndCull(Time);
     SendSomeoneHome(Time);
-    SpawnPeople(Time, MarburgumStreetPopulation::StepSeconds);
+    SpawnPeople(Time, static_cast<float>(MarburgumStreetPopulation::StepSeconds));
     StepProbe();
     StepWaterProbe(Time);
     StepBridgeCross(Time);
