@@ -894,6 +894,7 @@ mod tests {
             id: 9,
             tags: [("highway".to_string(), "tertiary".to_string()), ("width".to_string(), "7".to_string())].into_iter().collect(),
             pts: vec![[-40.0, 0.0], [40.0, 0.0]],
+            node_ids: vec![1, 2],
             closed: false,
         });
         let (g, s) = build(&osm, &f, &[([0.0, 0.0], [1.0, 0.0])], 64.0);

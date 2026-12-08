@@ -47,6 +47,7 @@ mod furniture;
 mod grid;
 mod kinds;
 mod lamps;
+mod lanes;
 mod mesh;
 mod osm;
 mod places;
@@ -900,6 +901,8 @@ const USAGE: &str = "usage:
        lent-ground places --osm osm_lent.json.gz --districts ORIGINAL/project/data/districts.json
               --landmarks ORIGINAL/project/data/landmarks.json --out Content/Marburgum/Places/lent_places.json
               [--tiers bespoke --half 1280]
+       lent-ground car-lanes --osm osm_lent.json.gz --out Content/Marburgum/Traffic/lent_car_lanes.json [--half 1280]
+              [--buildings buildings.json --placed placed.txt]   # and screen every lane against the paving
        lent-ground street-zones --walk-graph Content/Marburgum/Street/lent_walk_graph.json
               --road-graph ORIGINAL/project/data/road_graph.json";
 
@@ -944,6 +947,47 @@ fn main() {
             let text = read_osm_text(&osm_path)?;
             let summary = places::build(&osm_path, &text, Path::new(&get("districts")?), Path::new(&get("landmarks")?), &tiers.split(',').collect::<Vec<_>>(), half, Path::new(&get("out")?))?;
             eprintln!("places: {summary}");
+            Ok(())
+        });
+        if let Err(e) = result {
+            eprintln!("lent-ground: {e}\n{USAGE}");
+            std::process::exit(2);
+        }
+        return;
+    }
+    if argv.first().map(String::as_str) == Some("car-lanes") {
+        argv.remove(0);
+        let result = read_flags(argv.into_iter()).and_then(|f| {
+            let get = |k: &str| f.get(k).cloned().ok_or(format!("missing --{k}"));
+            let half = f.get("half").map_or(Ok(DEFAULT_HALF), |v| v.parse::<f64>().map_err(|e| format!("--half: {e}")))?;
+            let osm_path = PathBuf::from(get("osm")?);
+            let out = PathBuf::from(get("out")?);
+            let text = read_osm_text(&osm_path)?;
+            let osm = osm::read(&text)?;
+            let restrictions = lanes::restrictions(&text);
+            let net = lanes::build(&osm, &restrictions, half);
+            let checks = lanes::check(&net);
+            let mut sources = vec![
+                serde_json::json!({ "role": "streets", "name": format!("OpenStreetMap via Overpass, {}", osm.timestamp), "licence": "ODbL 1.0, c OpenStreetMap contributors", "sha256": sha256_file(&osm_path) }),
+            ];
+            // With the buildings, screen every lane against the carriageway the paving is built from (audit A-06).
+            let paved = match (f.get("buildings"), f.get("placed")) {
+                (Some(b), Some(p)) => {
+                    let _ = EXTENT.set(Extent { half, points: DEFAULT_POINTS, mask: DEFAULT_MASK });
+                    let buildings = read_buildings(Path::new(b), Path::new(p))?;
+                    let footprints = shapes::union_all(&buildings.iter().map(|b| shapes::polygon(&[b.outline.clone()])).collect::<Vec<_>>());
+                    let st = streets(&osm, &footprints, &shapes::square(half - 1.0));
+                    sources.push(serde_json::json!({ "role": "building footprints", "name": "buildings.json (lent-ground merge-buildings)", "sha256": sha256_file(Path::new(b)) }));
+                    Some(lanes::paved_shares(&net, &shapes::Index::new(&st.carriageway), &shapes::Index::new(&st.bridges)))
+                }
+                _ => None,
+            };
+            let json = lanes::to_json(&net, &checks, paved.as_deref(), serde_json::Value::Array(sources), half);
+            if let Some(parent) = out.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            std::fs::write(&out, serde_json::to_string(&json).unwrap() + "\n").map_err(|e| format!("{}: {e}", out.display()))?;
+            eprintln!("car-lanes: {}", json["summary"]);
             Ok(())
         });
         if let Err(e) = result {

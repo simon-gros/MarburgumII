@@ -13,6 +13,8 @@ pub struct Way {
     pub id: i64,
     pub tags: Tags,
     pub pts: Vec<Pt>,
+    /// The OSM node behind each point of `pts` (same length), for finding where ways meet.
+    pub node_ids: Vec<i64>,
     pub closed: bool,
 }
 
@@ -118,9 +120,9 @@ pub fn read(text: &str) -> Result<Osm, String> {
             }
             Some("way") => {
                 let id = e["id"].as_i64().unwrap_or(0);
-                let pts: Vec<Pt> = e["nodes"]
+                let (node_ids, pts): (Vec<i64>, Vec<Pt>) = e["nodes"]
                     .as_array()
-                    .map(|a| a.iter().filter_map(|n| n.as_i64().and_then(|n| coords.get(&n).copied())).collect())
+                    .map(|a| a.iter().filter_map(|n| n.as_i64().and_then(|n| coords.get(&n).map(|p| (n, *p)))).unzip())
                     .unwrap_or_default();
                 if pts.len() < 2 {
                     continue;
@@ -133,7 +135,7 @@ pub fn read(text: &str) -> Result<Osm, String> {
                 if closed && closed_way_is_area(&tags) {
                     osm.areas.push(Area { id: format!("w{id}"), tags: tags.clone(), rings: vec![pts.clone()], holes: vec![false] });
                 }
-                osm.ways.push(Way { id, tags, pts, closed });
+                osm.ways.push(Way { id, tags, pts, node_ids, closed });
             }
             _ => {}
         }
