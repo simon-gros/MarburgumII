@@ -41,4 +41,19 @@ public:
     /** Distance along this spline to the painted line, not the desired vehicle center. */
     UPROPERTY(EditAnywhere, Category = "Traffic|Signal", meta = (ClampMin = "0", Units = "cm"))
     double StopLineDistance = 0.0;
+
+    /**
+     * What is wrong with this route's signal binding (ADR-099, audit A-16/A-04): a stop line outside the lane or
+     * without a signal, or a route on the same signal and axis whose path crosses this one past the stop lines
+     * (both would get green together). Empty when sound or unsignalled.
+     */
+    TArray<FString> SignalProblems() const;
+
+    /** True if the two lanes cross within the junction, from each stop line to JunctionReachCm beyond it. */
+    static bool CrossesInJunction(const AMarburgumTrafficRoute& A, const AMarburgumTrafficRoute& B);
+    static constexpr double JunctionReachCm = 4000.0;
+
+#if WITH_EDITOR
+    virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
 };

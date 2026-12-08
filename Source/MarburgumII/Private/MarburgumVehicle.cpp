@@ -836,8 +836,15 @@ void AMarburgumVehicle::StepTrafficAuthority()
     IgnoreRiders(*this, Query);
     const FCollisionObjectQueryParams Objects(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic)
         | ECC_TO_BITFIELD(ECC_Pawn) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Vehicle));
-    const FCollisionShape Probe = FCollisionShape::MakeBox(FVector(20.0, Definition->BodyWidth * 50.0, 30.0));
-    const FVector Raise(0, 0, 70.0); // Route spline is authored at road surface.
+    // The body's footprint with room for the swing of its corners in a bend, from just above the road (debris,
+    // someone lying down) to above a tailgate or a truck bed (ADR-099, audit A-13). The route spline is authored
+    // at road surface and each 4 m segment is swept with the box turned along it.
+    constexpr double SweepMarginCm = 30.0;
+    constexpr double SweepBottomCm = 15.0;
+    constexpr double SweepTopCm = 150.0;
+    const FCollisionShape Probe = FCollisionShape::MakeBox(
+        FVector(20.0, Definition->BodyWidth * 50.0 + SweepMarginCm, (SweepTopCm - SweepBottomCm) * 0.5));
+    const FVector Raise(0, 0, (SweepTopCm + SweepBottomCm) * 0.5);
     const double Front = Definition->BodyLength * 0.5;
     bool bEmergencyStop = false;
     // Decisions for routes no longer ahead of the car are spent.

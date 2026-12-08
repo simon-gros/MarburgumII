@@ -66,4 +66,18 @@ public:
      */
     static FDecision Decide(EMarburgumSignalAspect Aspect, EMarburgumSignalCommit Commit, double FrontGap, double Speed,
         double Decel, double Reaction);
+
+    /**
+     * What is wrong with this signal and every route bound to it (ADR-099): another signal with the same JunctionId
+     * (the two would change together), no route using it, and each bound route's SignalProblems().
+     */
+    TArray<FString> BindingProblems() const;
+
+#if WITH_EDITOR
+    virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
+protected:
+    /** The server logs a warning for every binding problem; cars otherwise ignore a bad binding silently. */
+    virtual void BeginPlay() override;
 };

@@ -1,5 +1,10 @@
 #include "MarburgumTrafficSignal.h"
+#include "EngineUtils.h"
+#include "MarburgumTrafficRoute.h"
 #include "MarburgumTrafficSignalContract.h"
+#if WITH_EDITOR
+#include "Misc/DataValidation.h"
+#endif
 
 const double AMarburgumTrafficSignal::CycleSeconds = MarburgumII::TrafficSignal::CycleSeconds;
 
@@ -52,4 +57,51 @@ AMarburgumTrafficSignal::FDecision AMarburgumTrafficSignal::Decide(EMarburgumSig
     if (FrontGap < 0.0) { return { false, C::Go }; }
     const bool bStop = ShouldStop(Aspect, FrontGap, Speed, Decel, Reaction);
     return { bStop, bStop ? C::Stop : C::Go };
+}
+
+TArray<FString> AMarburgumTrafficSignal::BindingProblems() const
+{
+    TArray<FString> Problems;
+    UWorld* World = GetWorld();
+    if (!World) { return Problems; }
+    for (TActorIterator<AMarburgumTrafficSignal> It(World); It; ++It)
+    {
+        if (*It != this && It->JunctionId == JunctionId)
+        {
+            Problems.Add(FString::Printf(TEXT("%s shares JunctionId %d with %s; the two lights would change together"),
+                *GetName(), JunctionId, *It->GetName()));
+        }
+    }
+    int32 Bound = 0;
+    for (TActorIterator<AMarburgumTrafficRoute> It(World); It; ++It)
+    {
+        if (It->Signal != this) { continue; }
+        ++Bound;
+        Problems.Append(It->SignalProblems());
+    }
+    if (Bound == 0) { Problems.Add(FString::Printf(TEXT("%s is not used by any traffic route"), *GetName())); }
+    return Problems;
+}
+
+#if WITH_EDITOR
+EDataValidationResult AMarburgumTrafficSignal::IsDataValid(FDataValidationContext& Context) const
+{
+    EDataValidationResult Result = Super::IsDataValid(Context);
+    for (const FString& Problem : BindingProblems())
+    {
+        Context.AddError(FText::FromString(Problem));
+        Result = EDataValidationResult::Invalid;
+    }
+    return Result;
+}
+#endif
+
+void AMarburgumTrafficSignal::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!HasAuthority()) { return; }
+    for (const FString& Problem : BindingProblems())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("MB2TRAFFIC role=server event=signal_binding_invalid %s"), *Problem);
+    }
 }

@@ -20,6 +20,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarburgumTrafficSignalCycleTest, "Marburgum.Ve
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarburgumTrafficSignalDilemmaTest, "Marburgum.Vehicles.TrafficSignalDilemma",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarburgumTrafficSignalBindingsTest, "Marburgum.Vehicles.TrafficSignalBindings",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 namespace MarburgumTrafficSignalTests
 {
     namespace Signal = MarburgumII::TrafficSignal;
@@ -294,6 +297,77 @@ namespace MarburgumTrafficSignalTests
         AmberAt = RedAt = -1.0;
         return false;
     }
+}
+
+// ADR-099: signal authoring checks (audit A-16, and the A-04 rule that crossing routes on one light need different axes).
+bool FMarburgumTrafficSignalBindingsTest::RunTest(const FString& Parameters)
+{
+    using namespace MarburgumTrafficSignalTests;
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+    if (!TestNotNull(TEXT("Transient bindings world"), World)) { return false; }
+    FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
+    Context.SetCurrentWorld(World);
+    const auto MakeRoute = [World](FVector2D From, FVector2D To, AMarburgumTrafficSignal* Light, Axis Group, double StopLine)
+    {
+        auto* Route = World->SpawnActor<AMarburgumTrafficRoute>();
+        Route->Lane->SetSplinePoints({ FVector(From, 0), FVector(To, 0) }, ESplineCoordinateSpace::World);
+        Route->Signal = Light;
+        Route->SignalAxis = Group;
+        Route->StopLineDistance = StopLine;
+        return Route;
+    };
+    const auto Has = [](const TArray<FString>& Problems, const TCHAR* Needle)
+    {
+        return Problems.ContainsByPredicate([Needle](const FString& Problem) { return Problem.Contains(Needle); });
+    };
+
+    // A sound four-way junction at the origin: both east-west approaches on one axis, north-south on the other.
+    auto* Junction = World->SpawnActor<AMarburgumTrafficSignal>();
+    Junction->JunctionId = 101;
+    MakeRoute({ -5000, -175 }, { 5000, -175 }, Junction, Axis::EastWest, 4000);
+    MakeRoute({ 5000, 175 }, { -5000, 175 }, Junction, Axis::EastWest, 4000);
+    auto* North = MakeRoute({ 175, -5000 }, { 175, 5000 }, Junction, Axis::NorthSouth, 4000);
+    MakeRoute({ -175, 5000 }, { -175, -5000 }, Junction, Axis::NorthSouth, 4000);
+    const TArray<FString> Sound = Junction->BindingProblems();
+    for (const FString& Problem : Sound) { AddInfo(Problem); }
+    TestEqual(TEXT("A sound junction has no problems"), Sound.Num(), 0);
+
+    // A crossing route put on the same axis would share the east-west green.
+    North->SignalAxis = Axis::EastWest;
+    const TArray<FString> SameAxis = Junction->BindingProblems();
+    TestTrue(TEXT("Crossing routes on one axis are rejected"), Has(SameAxis, TEXT("both would get green together")));
+    TestTrue(TEXT("The crossing route itself reports it"), Has(North->SignalProblems(), TEXT("both would get green together")));
+    North->SignalAxis = Axis::NorthSouth;
+
+    // A stop line outside the lane is silently ignored by cars.
+    North->StopLineDistance = 20000;
+    TestTrue(TEXT("A stop line outside the lane is rejected"), Has(North->SignalProblems(), TEXT("outside the lane")));
+    North->StopLineDistance = 4000;
+
+    // Two lights with one JunctionId change together.
+    auto* Twin = World->SpawnActor<AMarburgumTrafficSignal>();
+    Twin->JunctionId = 101;
+    MakeRoute({ 20000, -5000 }, { 20000, 5000 }, Twin, Axis::NorthSouth, 4000);
+    TestTrue(TEXT("A shared JunctionId is rejected"), Has(Twin->BindingProblems(), TEXT("shares JunctionId 101")));
+    Twin->JunctionId = 102;
+    TestEqual(TEXT("A unique JunctionId clears it"), Twin->BindingProblems().Num(), 0);
+
+    // A stop line with no signal, and a signal nobody uses.
+    auto* Unsignalled = MakeRoute({ 40000, -5000 }, { 40000, 5000 }, nullptr, Axis::EastWest, 4000);
+    TestTrue(TEXT("A stop line without a signal is reported"), Has(Unsignalled->SignalProblems(), TEXT("no signal")));
+    auto* Unused = World->SpawnActor<AMarburgumTrafficSignal>();
+    Unused->JunctionId = 103;
+    TestTrue(TEXT("An unused signal is reported"), Has(Unused->BindingProblems(), TEXT("not used by any traffic route")));
+
+    // Lanes that only meet end to end at a seam do not cross.
+    auto* Before = MakeRoute({ 60000, 0 }, { 65000, 0 }, Unused, Axis::EastWest, 4000);
+    auto* After = MakeRoute({ 65000, 0 }, { 65000, 5000 }, Unused, Axis::EastWest, 100);
+    TestFalse(TEXT("A lane joined end to end is not a crossing"), AMarburgumTrafficRoute::CrossesInJunction(*Before, *After));
+    TestEqual(TEXT("A signal used by sound routes is clean"), Unused->BindingProblems().Num(), 0);
+
+    World->DestroyWorld(false);
+    GEngine->DestroyWorldContext(World);
+    return true;
 }
 
 bool FMarburgumTrafficSignalDilemmaTest::RunTest(const FString& Parameters)
