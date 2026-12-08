@@ -431,8 +431,12 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
     // A crash: the body's velocity jumped further than the wheels can move it.
     bool bPartsChanged = false;
     ImpactQuiet = FMath::Max(0.0, ImpactQuiet - DeltaSeconds);
+    // What last frame's own springs, tyres, drag and gravity explain is not a crash (the original's DetectCrash,
+    // audit B-09). Raw speed change grew with the frame and logged false crashes on slow servers.
+    const FVector Expected = LastVelocity + (LastAppliedForce / Definition->Mass + FVector(0.0, 0.0, GetWorld()->GetGravityZ())) * LastPhysicsStep;
+    const FVector Unexplained = Velocity - Expected;
     if (bHasLastVelocity && ImpactQuiet <= 0.0 && Motion.WheelsInWater == 0
-        && IsImpact(FVector::Distance(Velocity, LastVelocity) / Cm))
+        && IsImpact(Unexplained.Size() / Cm))
     {
         Damage::FBody DamageBody;
         DamageBody.MassKg = Definition->Mass;
@@ -440,13 +444,13 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
         DamageBody.HalfWidthCm = Definition->BodyWidth * 50.0;
         DamageBody.bRearDoors = Definition->SeatCount > 2;
         Damage::FCrash Crash;
-        Crash.DeltaVelocityLocalCmPerSecond = Transform.InverseTransformVectorNoScale(Velocity - LastVelocity);
+        Crash.DeltaVelocityLocalCmPerSecond = Transform.InverseTransformVectorNoScale(Unexplained);
         Crash.Who = GetOccupant(GetDriverSeatId()) ? Damage::EWho::Player : Damage::EWho::Npc;
         bPartsChanged = Damage::ApplyCrash(DamageState, DamageBody, Crash, Now, Random).bPartsChanged;
         ++Motion.ImpactCount;
         ImpactQuiet = ImpactQuietSeconds;
-        UE_LOG(LogMarburgumNet, Log, TEXT("%s role=server event=impact vehicle=%s count=%d speed_change=%.2f"), LogPrefix,
-            *VehicleId.ToString(), Motion.ImpactCount, FVector::Distance(Velocity, LastVelocity) / Cm);
+        UE_LOG(LogMarburgumNet, Log, TEXT("%s role=server event=impact vehicle=%s count=%d speed_change=%.2f raw_change=%.2f"), LogPrefix,
+            *VehicleId.ToString(), Motion.ImpactCount, Unexplained.Size() / Cm, FVector::Distance(Velocity, LastVelocity) / Cm);
     }
     const bool bUpsideDown = Up.Z < -0.5 && Velocity.SizeSquared() < FMath::Square(Damage::FlippedMaxSpeedCmPerSecond);
     const Damage::FStep FireStep = Damage::Step(DamageState, DeltaSeconds, bUpsideDown, Random);
@@ -523,6 +527,7 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
     Params.bReturnPhysicalMaterial = true;
     IgnoreRiders(*this, Params);
 
+    FVector Applied = FVector::ZeroVector;
     int32 OnGround = 0;
     int32 InWater = 0;
     float WaterLine = -TNumericLimits<float>::Max();
@@ -548,10 +553,12 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
         const FVector Contact = Hit.ImpactPoint;
         const double Compression = FMath::Max(0.0, Reach - FVector::Distance(Attach, Contact)) / Cm;
         const FVector WheelVelocity = Velocity + FVector::CrossProduct(Spin, Contact - Centre);
-        const double Load = SuspensionLoad(*Definition, Compression, FVector::DotProduct(WheelVelocity, Up) / Cm);
+        // The force is held for every substep of this frame, so it is bounded for the whole step (audit B-01/B-12).
+        const double Load = StepSuspensionLoad(*Definition, Compression, FVector::DotProduct(WheelVelocity, Up) / Cm, PhysicsStep);
         if (Load > 0.0)
         {
             Body->AddForceAtLocation(Up * Load * NewtonsToUnreal, Contact);
+            Applied += Up * Load * NewtonsToUnreal;
         }
 
         // Tyre forces are pulled up toward the centre of mass, so the body rolls and pitches less.
@@ -577,6 +584,7 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
         if (Lateral != 0.0)
         {
             Body->AddForceAtLocation(WheelRight * Lateral * NewtonsToUnreal, GripPoint);
+            Applied += WheelRight * Lateral * NewtonsToUnreal;
         }
         const double Longitudinal = bHeld
             ? HoldForce(Rolling, FVector::DotProduct(Pull, WheelForward), Share, PhysicsStep,
@@ -585,6 +593,7 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
         if (Longitudinal != 0.0)
         {
             Body->AddForceAtLocation(WheelForward * Longitudinal * NewtonsToUnreal, DrivePoint);
+            Applied += WheelForward * Longitudinal * NewtonsToUnreal;
         }
     }
 
@@ -598,9 +607,11 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
         if (Lift > 0.0)
         {
             Body->AddForce(FVector(0.0, 0.0, Lift * NewtonsToUnreal));
+            Applied += FVector(0.0, 0.0, Lift * NewtonsToUnreal);
         }
         // m/s * kg * 1/s is newtons; cm/s in gives Unreal's unit directly.
         Body->AddForce(-Velocity * Definition->Mass * WaterDrag);
+        Applied += -Velocity * Definition->Mass * WaterDrag;
     }
     else
     {
@@ -608,8 +619,12 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
         if (Drag > 0.0)
         {
             Body->AddForce(-Velocity.GetSafeNormal() * Drag * NewtonsToUnreal);
+            Applied += -Velocity.GetSafeNormal() * Drag * NewtonsToUnreal;
         }
     }
+
+    LastAppliedForce = Applied;
+    LastPhysicsStep = PhysicsStep;
 
     Motion.Location = Transform.GetLocation();
     Motion.Rotation = Transform.GetRotation();

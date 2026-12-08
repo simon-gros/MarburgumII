@@ -71,6 +71,28 @@ namespace MarburgumII::Vehicles::Dynamics
     }
 
     /**
+     * SuspensionLoad for a force held constant over a DeltaSeconds-long physics step (every substep of a server frame).
+     * An explicit spring and damper overshoot once the step grows: at 100 ms frames the car bounced off its wheels
+     * and stood on its tail (Marburgum.Vehicles.FrameRate, audit B-12). Two bounds make the long step safe and leave
+     * short ones alone: the damper never removes more than the wheel's own vertical speed in one step, and the
+     * load never throws the wheel past full extension within the step. Both are inactive at 60 Hz.
+     */
+    inline double StepSuspensionLoad(const FVehicleDefinition& Definition, double Compression, double WheelSpeedAlongUp, double DeltaSeconds)
+    {
+        if (!FMath::IsFinite(Compression) || !FMath::IsFinite(WheelSpeedAlongUp) || !FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0.0)
+        {
+            return SuspensionLoad(Definition, Compression, WheelSpeedAlongUp);
+        }
+        const double Share = Definition.Mass / WheelCount;
+        const double Damping = FMath::Min(Definition.SuspensionDamping, Share / DeltaSeconds);
+        const double Spring = FMath::Max(0.0, Compression) * Definition.SuspensionStrength;
+        const double Load = FMath::Max(0.0, Spring - WheelSpeedAlongUp * Damping);
+        // Upward travel this step is about (v + (Load / Share - g) * dt) * dt; keep it within the compression left.
+        const double Launch = Share * (Gravity + (FMath::Max(0.0, Compression) / DeltaSeconds - WheelSpeedAlongUp) / DeltaSeconds);
+        return FMath::Min(Load, FMath::Max(0.0, Launch));
+    }
+
+    /**
      * Sideways tyre force, newtons along the wheel's right. The handbrake takes the grip out of the back
      * wheels, which is what makes it a handbrake; past the load-dependent limit the tyre slides.
      */

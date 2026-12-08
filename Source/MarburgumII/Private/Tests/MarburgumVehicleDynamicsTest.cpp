@@ -68,6 +68,31 @@ bool FMarburgumVehicleDynamicsTest::RunTest(const FString& Parameters)
     }
     TestTrue(TEXT("Legacy vehicles have no implicit profile"), FindImportedVehicleTuning(NAME_None) == nullptr);
 
+    // Step-bounded suspension (ADR-096): unchanged at 60 Hz, cannot launch the wheel or overshoot at 10 Hz.
+    {
+        using Dynamics::StepSuspensionLoad;
+        using Dynamics::SuspensionLoad;
+        using Dynamics::Gravity;
+        const double Rest = Car.Mass * Gravity / (WheelCount * Car.SuspensionStrength);
+        for (const double Compression : { Rest * 0.5, Rest, Rest * 2.0 })
+        {
+            for (const double Up : { -0.5, 0.0, 0.5 })
+            {
+                TestEqual(TEXT("60 Hz suspension unchanged"), StepSuspensionLoad(Car, Compression, Up, 1.0 / 60.0),
+                    SuspensionLoad(Car, Compression, Up), 1e-6);
+            }
+        }
+        const double Share = Car.Mass / WheelCount;
+        const double Dt = 0.1;
+        const double Deep = Rest * 3.0;
+        const double Load = StepSuspensionLoad(Car, Deep, 0.0, Dt);
+        TestTrue(TEXT("10 Hz: the wheel does not travel past full extension in one step"), (Load / Share - Gravity) * Dt * Dt <= Deep + 1e-9);
+        TestTrue(TEXT("10 Hz: still holds the car up"), Load >= Share * Gravity * 0.99 || Deep * Car.SuspensionStrength < Share * Gravity);
+        TestTrue(TEXT("10 Hz: damper never reverses the wheel in one step"),
+            StepSuspensionLoad(Car, 0.0, -3.0, Dt) * Dt / Share <= 3.0 + 1e-9);
+        TestEqual(TEXT("Non-finite step falls back"), StepSuspensionLoad(Car, Rest, 0.0, -1.0), SuspensionLoad(Car, Rest, 0.0), 1e-9);
+    }
+
     // Axes: Godot -z forward is Unreal +X; x right stays +Y; y up is +Z.
     TestTrue(TEXT("Forward maps to +X"), DirectionToUnreal(0.0, 0.0, -1.0).Equals(FVector(1, 0, 0)));
     TestTrue(TEXT("Right maps to +Y"), DirectionToUnreal(1.0, 0.0, 0.0).Equals(FVector(0, 1, 0)));

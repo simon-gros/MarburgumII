@@ -331,6 +331,9 @@ private:
 
     // Server: crash detection against the body's previous velocity.
     FVector LastVelocity = FVector::ZeroVector;
+    /** Sum of the forces this car applied last frame (kg cm/s^2) and the time they were integrated over. */
+    FVector LastAppliedForce = FVector::ZeroVector;
+    double LastPhysicsStep = 0.0;
     bool bHasLastVelocity = false;
     double ImpactQuiet = 0.0;
 
