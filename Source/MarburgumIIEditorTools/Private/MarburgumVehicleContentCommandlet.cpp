@@ -21,6 +21,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "MarburgumVehicle.h"
 #include "MarburgumVehicleContract.h"
+#include "MarburgumImportedVehicleTuning.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionLinearInterpolate.h"
@@ -1826,6 +1827,7 @@ namespace MarburgumVehicleContent
             Car->VehicleId = BatchID;
             Car->GeneratedShell = ExistingPilot->GeneratedShell;
             Car->GeneratedWheels = ExistingPilot->GeneratedWheels;
+            Car->ImportedTuningId = MarburgumII::Vehicles::ImportedTuningIdForPackage(Car->GeneratedShell->GetOutermost()->GetName());
             Car->Tags.Add(BatchTag);
             Car->FinishSpawning(Transform);
             Car->SetActorLabel(BatchID.ToString());
@@ -1872,6 +1874,12 @@ namespace MarburgumVehicleContent
             UE_LOG(LogMarburgumVehicleContent, Error, TEXT("MB2PARK generated vehicle import did not produce the expected named parts and chassis scale"));
             return false;
         }
+        const FName TuningId = MarburgumII::Vehicles::ImportedTuningIdForPackage(BodyMesh->GetOutermost()->GetName());
+        if (TuningId.IsNone())
+        {
+            UE_LOG(LogMarburgumVehicleContent, Error, TEXT("MB2PARK %s is not in ImportedVehicleFolders; add its roster key"), *BodyMesh->GetPathName());
+            return false;
+        }
         FVector Origin = Pilot->Transform.GetLocation();
         Origin.Z = PilotGroundZ + RideHeightCm(*Pilot->Definition) + 2.0;
         const FTransform Transform(FRotator(0, Pilot->Transform.Rotator().Yaw, 0), Origin);
@@ -1882,6 +1890,8 @@ namespace MarburgumVehicleContent
         Car->VehicleId = bEstate ? BatchID : PilotID;
         Car->GeneratedShell = BodyMesh;
         Car->GeneratedWheels = MoveTemp(Wheels);
+        // Write the profile on the placement itself; the folder lookup is only the fallback (audit B-02).
+        Car->ImportedTuningId = TuningId;
         Car->Tags.Add(FName(*FString::Printf(TEXT("LegacySource_%s"), *Pilot->Id)));
         Car->FinishSpawning(Transform);
         Car->SetActorLabel(bEstate ? BatchID.ToString() : (bSedan ? TEXT("Vehicle_LegacyW202Pilot") : TEXT("Vehicle_LegacyGolfPilot")));

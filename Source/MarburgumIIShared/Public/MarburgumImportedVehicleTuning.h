@@ -51,6 +51,48 @@ namespace MarburgumII::Vehicles
         return nullptr;
     }
 
+    /**
+     * Generated asset folder (/Game/Vehicles/Generated/<Folder>/) to roster key. A placement whose shell lives in one
+     * of these folders gets that profile even when ImportedTuningId was never set (audit 2026-12-07 B-02: the four
+     * Lent Astras ran on generic handling). Every generated folder must appear here; Marburgum.Vehicles.GeneratedTuning
+     * fails otherwise.
+     */
+    struct FImportedVehicleFolder
+    {
+        const TCHAR* Folder;
+        const TCHAR* Id;
+    };
+
+    inline constexpr FImportedVehicleFolder ImportedVehicleFolders[] = {
+        { TEXT("VWGolfII"), TEXT("vw_golf_ii") },
+        { TEXT("MercedesW202"), TEXT("mercedes_w202") },
+        { TEXT("OpelAstraFCaravan"), TEXT("opel_astra_f") },
+        { TEXT("CimosDiana"), TEXT("cimos_diana") },
+        { TEXT("FiatPunto176"), TEXT("fiat_punto_176") },
+    };
+
+    inline constexpr const TCHAR* GeneratedVehicleRoot = TEXT("/Game/Vehicles/Generated/");
+
+    /** Generated-folder name of a package path under GeneratedVehicleRoot, or empty. */
+    inline FString GeneratedVehicleFolder(const FString& PackageName)
+    {
+        if (!PackageName.StartsWith(GeneratedVehicleRoot)) { return FString(); }
+        FString Rest = PackageName.RightChop(FCString::Strlen(GeneratedVehicleRoot));
+        int32 Slash = INDEX_NONE;
+        return Rest.FindChar(TEXT('/'), Slash) ? Rest.Left(Slash) : FString();
+    }
+
+    /** Roster key for a generated shell's package, or None for anything outside the known folders. */
+    inline FName ImportedTuningIdForPackage(const FString& PackageName)
+    {
+        const FString Folder = GeneratedVehicleFolder(PackageName);
+        for (const FImportedVehicleFolder& Entry : ImportedVehicleFolders)
+        {
+            if (!Folder.IsEmpty() && Folder.Equals(Entry.Folder, ESearchCase::CaseSensitive)) { return FName(Entry.Id); }
+        }
+        return NAME_None;
+    }
+
     inline FVehicleDefinition ApplyImportedVehicleTuning(const FVehicleDefinition& Base, const FImportedVehicleTuning& Tuning)
     {
         FVehicleDefinition Result = Base;

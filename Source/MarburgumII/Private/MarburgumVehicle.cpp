@@ -137,10 +137,8 @@ const FVehicleDefinition* AMarburgumVehicle::GetDefinition() const
     FName TuningId = ImportedTuningId;
     if (TuningId.IsNone() && GeneratedShell)
     {
-        // Existing pilot placements predate ImportedTuningId; match only their known asset folders.
-        const FString Package = GeneratedShell->GetOutermost()->GetName();
-        if (Package.StartsWith(TEXT("/Game/Vehicles/Generated/VWGolfII/"))) { TuningId = TEXT("vw_golf_ii"); }
-        else if (Package.StartsWith(TEXT("/Game/Vehicles/Generated/MercedesW202/"))) { TuningId = TEXT("mercedes_w202"); }
+        // Placements that predate ImportedTuningId resolve from their generated folder (ImportedVehicleFolders, audit B-02).
+        TuningId = ImportedTuningIdForPackage(GeneratedShell->GetOutermost()->GetName());
     }
     if (!Base || TuningId.IsNone()) { return Base; }
     if (CachedTuningBase != Base || CachedTuningId != TuningId)
