@@ -1511,3 +1511,18 @@ The evening review of 20 November listed two open P0 security points on ADR-083:
 **Evidence.** New `Marburgum.Vehicles.FrameRate` drives the Golf II 4 s on a flat road at 60, 30, 15 and 10 Hz: 35.10, 34.31, 29.70 and 21.04 m (ratios 0.98, 0.85, 0.60), no impacts, pitch at most 2.9 degrees. `Marburgum.Vehicles.Dynamics` pins the 60 Hz equality and the 10 Hz bounds. All `Marburgum.*` automation passes in the editor (`Saved/Logs/all-marburgum-substep.log`, 2026-12-08).
 
 **Not covered.** Forces are still evaluated once per frame and held across its substeps, so a wheel that misses its ray at the start of a long frame drives nothing that frame; the test floors (0.95/0.80/0.55) record this state, not the goal of 0.90 at every rate, which needs per-substep forces (async physics callback) or the Chaos vehicle spike from the audit plan. The dedicated-server smoke and a packaged build were not re-run. Substepping costs extra physics steps on slow frames for every simulated body; there is no server performance baseline yet (audit E).
+
+## ADR-097 - Imported cars carry their real mass, power and top speed; geometry stays on the donor (accepted 2026-12-08)
+
+**Problem.** The 2026-12-07 traffic audit (B-03, B-04) found that imported models could not differ in mass, power or top speed: the Golf II was physically the Renault 4 (780 kg, about 96 km/h), the W202 reached 127 km/h instead of 193, and the Astra estate was slow and heavy. The linear thrust taper and separate drag also kept every car well below its own `MaxSpeed`.
+
+**Decision.**
+
+- **`ImportedVehicleSpecs`** gives the five models in the game (Golf II, W202, Astra F Caravan, Diana, Punto 176) the kerb mass, rated power and top speed of one stated variant, from catalogue listings ([IMPORTED_VEHICLE_TUNING.md](IMPORTED_VEHICLE_TUNING.md)).
+- **Those cars run a constant-power engine**: `min(EngineForce, PowerAtWheels / v)` with 85 % driveline efficiency and a 0.32 g launch cap; air drag is fitted so the flat-road top speed is the reference one; `MaxSpeed` becomes a limiter 4 % above it. Cars without a spec, including every legacy catalogue car, keep the original linear taper unchanged.
+- **Springs, dampers, brakes and the handbrake scale with mass**, so the 13 placed Lent cars sit at the same ride height on the same mounts and stop at the same deceleration.
+- **Geometry stays on the donor.** The generated Golf, W202 and Astra shells and wheels are fitted to its wheel mounts; moving the wheelbase or track needs the mesh hubs measured first (audit B-20). The Diana and Punto keep their measured fits.
+
+**Evidence.** `Marburgum.Vehicles.Dynamics` puts each model's flat-road top speed within 5 % of its reference (all five land on it) and pins unchanged ride height. All 73 `Marburgum.*` tests pass (`Saved/Logs/all-marburgum-b03.log`). `Marburgum.Vehicles.TrafficSignalCrossing` now requires 0.5 s of hold at red instead of 1.0 s: the heavier Golf II launches at 0.32 g instead of 0.44 g and reaches the line later in the fixed cycle (wet hold 0.93 s, red gap 0.80 m, entered on green, no overlap or impact).
+
+**Not covered.** No owner drive or packaged build. The 13 Lent placements were not re-screened for drive-away. Without gears the 0-100 km/h times are 15-20 % quicker than catalogue. The other 15 roster models have no spec yet. Centre of mass (B-16), the friction ellipse (B-06) and per-model geometry (B-20) are unchanged.

@@ -45,7 +45,15 @@ bool FMarburgumVehicleDynamicsTest::RunTest(const FString& Parameters)
         // Authored five-part Blueprints carry measured body and axle fits (PERIOD_CAR_BLUEPRINTS.md);
         // every other profile is a handling-only calibration on the donor geometry.
         const bool bAuthoredFit = Id == FName(TEXT("cimos_diana")) || Id == FName(TEXT("fiat_punto_176"));
-        TestTrue(TEXT("Imported profile keeps mass and seats"), Tuned.Mass == Car.Mass && Tuned.SeatCount == Car.SeatCount);
+        const FImportedVehicleSpec* Spec = FindImportedVehicleSpec(Profile.Id);
+        TestTrue(TEXT("Imported profile keeps seats"), Tuned.SeatCount == Car.SeatCount);
+        TestTrue(TEXT("Mass is the reference spec's, or the donor's without one"), Tuned.Mass == (Spec ? Spec->MassKg : Car.Mass));
+        if (Spec && !bAuthoredFit)
+        {
+            // Same mounts, same static sag: the placed car sits where it did before the spec (audit B-03).
+            TestEqual(*FString::Printf(TEXT("%s keeps its ride height"), Profile.Id),
+                Tuned.Mass / (Tuned.SuspensionStrength / Profile.SpringScale), Car.Mass / Car.SuspensionStrength, 1e-9);
+        }
         if (bAuthoredFit)
         {
             TestTrue(TEXT("Authored fit has plausible body and axles"),
@@ -67,6 +75,44 @@ bool FMarburgumVehicleDynamicsTest::RunTest(const FString& Parameters)
             Dynamics::LongitudinalForce(Tuned, Coasting, 0, 0, 1, 0, false, 1, Step));
     }
     TestTrue(TEXT("Legacy vehicles have no implicit profile"), FindImportedVehicleTuning(NAME_None) == nullptr);
+
+    // Reference specs (audit B-03/B-04): on its own donor, each model's flat-road top speed is its real one within
+    // 5 %, and the engine is constant power. 0-100 km/h is reported, not gated: the point-mass run has no gears or slip.
+    for (const FImportedVehicleSpec& Spec : ImportedVehicleSpecs)
+    {
+        const FImportedVehicleTuning* Profile = FindImportedVehicleTuning(FName(Spec.Id));
+        if (!TestNotNull(*FString::Printf(TEXT("%s spec has a roster profile"), Spec.Id), Profile)) { continue; }
+        const TCHAR* DonorId = Profile->bFrontWheelDrive ? (Spec.MassKg > 1000.0 ? TEXT("city_estate_a") : TEXT("city_hatchback_a")) : TEXT("city_sedan_a");
+        const FVehicleDefinition* Donor = FindDefinition(DonorId);
+        if (!TestNotNull(TEXT("Donor defined"), Donor)) { continue; }
+        const FVehicleDefinition Tuned = ApplyImportedVehicleTuning(*Donor, *Profile);
+        const int32 Driven = Tuned.bFrontWheelDrive ? 0 : 2;
+        auto Net = [&Tuned, Driven, Step](double Speed)
+        {
+            return 2.0 * Dynamics::LongitudinalForce(Tuned, Driven, Speed, Speed, 1.0, 0.0, false, 1.0, Step)
+                - Dynamics::Resistance(Tuned, Speed, WheelCount);
+        };
+        double Low = 1.0, High = 120.0;
+        for (int32 Iteration = 0; Iteration < 80; ++Iteration)
+        {
+            const double Mid = 0.5 * (Low + High);
+            (Net(Mid) > 0.0 ? Low : High) = Mid;
+        }
+        const double TopKmh = Low * 3.6;
+        double Speed = 0.0, Time = 0.0;
+        while (Speed < 100.0 / 3.6 && Time < 120.0)
+        {
+            Speed += Net(Speed) / Tuned.Mass * Step;
+            Time += Step;
+        }
+        AddInfo(FString::Printf(TEXT("%s (%s): %.0f kg %.1f kW at wheels, top %.1f km/h (ref %.0f), 0-100 %.1f s, drag %.3f"), Spec.Id,
+            Spec.Variant, Tuned.Mass, Tuned.PowerAtWheels / 1000.0, TopKmh, Spec.TopSpeedKmh, Time, Tuned.Drag));
+        TestTrue(*FString::Printf(TEXT("%s top speed %.1f km/h within 5 %% of %.0f"), Spec.Id, TopKmh, Spec.TopSpeedKmh),
+            FMath::Abs(TopKmh - Spec.TopSpeedKmh) <= 0.05 * Spec.TopSpeedKmh);
+        TestTrue(*FString::Printf(TEXT("%s reaches 100 km/h"), Spec.Id), Time < 120.0);
+        TestTrue(*FString::Printf(TEXT("%s is constant power above launch"), Spec.Id),
+            FMath::IsNearlyEqual(2.0 * Dynamics::LongitudinalForce(Tuned, Driven, 20.0, 20.0, 1.0, 0.0, false, 1.0, Step) * 20.0, Tuned.PowerAtWheels, 1.0));
+    }
 
     // Step-bounded suspension (ADR-096): unchanged at 60 Hz, cannot launch the wheel or overshoot at 10 Hz.
     {

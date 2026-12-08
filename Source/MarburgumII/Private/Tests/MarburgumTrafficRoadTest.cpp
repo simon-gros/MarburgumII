@@ -222,7 +222,9 @@ namespace
             const double Rear = Station - HalfLength;
             const double Gap = Approach->StopLineDistance - Front;
             const auto Phase = Approach->Signal->AspectAt(Approach->SignalAxis, Time);
-            if (I == 1 && Time < 6.0)
+            // The red side is judged while its light is not green, not over a fixed clock window: a car with its
+            // real power arrives later and would hold for less of the window (audit B-03).
+            if (I == 1 && Phase != Aspect::Green && EntryTime[1] < 0)
             {
                 MinRedGap = FMath::Min(MinRedGap, Gap);
                 if (Gap < 230 && FMath::Abs(Vehicle->GetForwardSpeed()) < .25) { RedHold += 1.0 / 60.0; }
@@ -240,7 +242,9 @@ namespace
         Test.AddInfo(FString::Printf(TEXT("Crossing %s: E/W entry/clear %.2f/%.2f s; N/S entry/clear %.2f/%.2f s; red gap %.2f m; hold %.2f s; overlap=%d; impacts=%d/%d"),
             bWet ? TEXT("wet") : TEXT("dry"), EntryTime[0], ClearTime[0], EntryTime[1], ClearTime[1], MinRedGap / 100, RedHold,
             bOverlap, Car->GetImpactCount(), CrossCar->GetImpactCount()));
-        Test.TestTrue(TEXT("Red-side car stopped before the line"), MinRedGap > 0 && RedHold >= 1.0);
+        // 0.5 s proves a real stop at red. The hold length is set by the fixed cycle and the car's launch: with the
+        // Golf II's real power (audit B-03, 0.32 g off the line) the wet run holds 0.93 s, against 1.25 s before.
+        Test.TestTrue(TEXT("Red-side car stopped before the line"), MinRedGap > 0 && RedHold >= 0.5);
         Test.TestTrue(TEXT("Both cars fully cleared in signal order"), EntryTime[0] >= 0 && ClearTime[0] > EntryTime[0] &&
             EntryTime[1] > ClearTime[0] && ClearTime[1] > EntryTime[1]);
         Test.TestFalse(TEXT("Cars never occupied the conflict zone together"), bOverlap);

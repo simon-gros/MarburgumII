@@ -29,6 +29,8 @@ namespace MarburgumII::Vehicles::Dynamics
     /** A crash changes the body's velocity by at least this much between two reads (m/s); then 0.3 s of quiet. */
     inline constexpr double ImpactMinSpeedChange = 1.5;
     inline constexpr double ImpactQuietSeconds = 0.3;
+    /** Below this speed (m/s) a constant-power engine is limited by EngineForce, not power over speed. */
+    inline constexpr double PowerFloorSpeed = 3.0;
 
     inline bool IsFrontWheel(int32 Wheel)
     {
@@ -141,7 +143,16 @@ namespace MarburgumII::Vehicles::Dynamics
         const double Pedal = FMath::Clamp(Throttle, -1.0, 1.0);
         const double Traction = FMath::Max(0.0, SurfaceTraction);
         double Force = 0.0;
-        if (bDriven && Pedal != 0.0)
+        if (bDriven && Pedal > 0.0 && Definition.PowerAtWheels > 0.0)
+        {
+            // Constant power: traction-limited off the line, then power over speed; drag sets the top speed and
+            // MaxSpeed is only a limiter just above it.
+            const double Used = FMath::Max(0.0, ForwardSpeed);
+            const double Available = FMath::Min(Definition.EngineForce, Definition.PowerAtWheels / FMath::Max(Used, PowerFloorSpeed));
+            const double Limiter = Definition.MaxSpeed > 0.0 ? FMath::Clamp((Definition.MaxSpeed - Used) / (0.03 * Definition.MaxSpeed), 0.0, 1.0) : 0.0;
+            Force = Pedal * Available * Limiter * Traction / (WheelCount / 2);
+        }
+        else if (bDriven && Pedal != 0.0)
         {
             const double Top = Pedal > 0.0 ? Definition.MaxSpeed : Definition.ReverseSpeed;
             const double Used = Pedal > 0.0 ? FMath::Max(0.0, ForwardSpeed) : FMath::Max(0.0, -ForwardSpeed);

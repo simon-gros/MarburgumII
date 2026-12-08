@@ -52,6 +52,68 @@ namespace MarburgumII::Vehicles
     }
 
     /**
+     * Real-car reference for the models that are in the game (audit 2026-12-07 B-03): kerb mass, rated engine power
+     * and top speed of the stated variant, from manufacturer catalogue listings (Docs/IMPORTED_VEHICLE_TUNING.md).
+     * Geometry stays on the donor, because the generated shells and wheels are fitted to its mounts.
+     */
+    struct FImportedVehicleSpec
+    {
+        const TCHAR* Id;
+        const TCHAR* Variant;
+        double MassKg;
+        double PowerKw;
+        double TopSpeedKmh;
+    };
+
+    inline constexpr FImportedVehicleSpec ImportedVehicleSpecs[] = {
+        { TEXT("vw_golf_ii"), TEXT("1.6 75 PS, 5-door manual"), 880.0, 55.0, 167.0 },
+        { TEXT("mercedes_w202"), TEXT("C 180 122 PS, manual"), 1350.0, 90.0, 193.0 },
+        { TEXT("opel_astra_f"), TEXT("Caravan 1.6i 75 PS"), 1065.0, 55.0, 163.0 },
+        { TEXT("cimos_diana"), TEXT("Dyane 6 602 cc"), 600.0, 24.0, 120.0 },
+        { TEXT("fiat_punto_176"), TEXT("1.1 55 PS"), 842.0, 40.0, 155.0 },
+    };
+
+    /** Share of rated engine power that reaches the wheels. */
+    inline constexpr double DrivelineEfficiency = 0.85;
+    /** Off-the-line drive force as a share of weight; caps the constant-power engine at low speed. */
+    inline constexpr double LaunchForceShare = 0.32;
+    /** Rolling resistance as a share of weight, reached at this reference speed (the model is linear in speed). */
+    inline constexpr double RollingShare = 0.013;
+    inline constexpr double RollingReferenceSpeed = 15.0;
+
+    inline const FImportedVehicleSpec* FindImportedVehicleSpec(const TCHAR* Id)
+    {
+        for (const FImportedVehicleSpec& Spec : ImportedVehicleSpecs)
+        {
+            if (FCString::Strcmp(Spec.Id, Id) == 0) { return &Spec; }
+        }
+        return nullptr;
+    }
+
+    /**
+     * Puts a reference spec on a donor definition. Springs, dampers, brakes and the handbrake scale with mass so the
+     * car sits at the same height on the same mounts and stops at the same deceleration; the engine becomes constant
+     * power and air drag is fitted so the top speed is the reference one.
+     */
+    inline void ApplyImportedVehicleSpec(FVehicleDefinition& Result, const FImportedVehicleSpec& Spec)
+    {
+        constexpr double G = 9.81;
+        const double Ratio = Spec.MassKg / Result.Mass;
+        Result.Mass = Spec.MassKg;
+        Result.SuspensionStrength *= Ratio;
+        Result.SuspensionDamping *= Ratio;
+        Result.BrakeForce *= Ratio;
+        Result.HandbrakeForce *= Ratio;
+        Result.EngineForce = LaunchForceShare * Spec.MassKg * G;
+        Result.PowerAtWheels = Spec.PowerKw * 1000.0 * DrivelineEfficiency;
+        Result.RollingResistance = RollingShare * Spec.MassKg * G / RollingReferenceSpeed;
+        const double Top = Spec.TopSpeedKmh / 3.6;
+        // At the top speed all of the power goes into drag and rolling resistance.
+        Result.Drag = FMath::Max(0.05, (Result.PowerAtWheels / Top - Result.RollingResistance * Top) / (Top * Top));
+        Result.MaxSpeed = Top * 1.04;
+    }
+
+    /**
      * Generated asset folder (/Game/Vehicles/Generated/<Folder>/) to roster key. A placement whose shell lives in one
      * of these folders gets that profile even when ImportedTuningId was never set (audit 2026-12-07 B-02: the four
      * Lent Astras ran on generic handling). Every generated folder must appear here; Marburgum.Vehicles.GeneratedTuning
@@ -96,8 +158,14 @@ namespace MarburgumII::Vehicles
     inline FVehicleDefinition ApplyImportedVehicleTuning(const FVehicleDefinition& Base, const FImportedVehicleTuning& Tuning)
     {
         FVehicleDefinition Result = Base;
+        const FImportedVehicleSpec* Spec = FindImportedVehicleSpec(Tuning.Id);
+        if (Spec)
+        {
+            ApplyImportedVehicleSpec(Result, *Spec);
+        }
         Result.bFrontWheelDrive = Tuning.bFrontWheelDrive;
-        Result.EngineForce *= Tuning.DriveScale;
+        // A reference spec already sets the engine; DriveScale only calibrates donors without one.
+        if (!Spec) { Result.EngineForce *= Tuning.DriveScale; }
         Result.BrakeForce *= Tuning.BrakeScale;
         Result.SteeringAngle = Tuning.SteeringLock;
         Result.Grip *= Tuning.GripScale;
@@ -123,7 +191,7 @@ namespace MarburgumII::Vehicles
             Result.SuspensionRestLength = 0.10;
             Result.SuspensionTravel = 0.10;
             Result.SuspensionStrength = Result.Mass * 9.81 / (4.0 * 0.04);
-            Result.SuspensionDamping = 3700.0;
+            Result.SuspensionDamping = 3700.0 * Result.Mass / Base.Mass;
             Result.SteeringAngle = FMath::Min(Result.SteeringAngle, 34.0);
         }
         return Result;

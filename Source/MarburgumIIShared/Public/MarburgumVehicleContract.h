@@ -60,6 +60,12 @@ namespace MarburgumII::Vehicles
         double SuspensionTravel = 0.0;
         double Drag = 0.0;
         double RollingResistance = 0.0;
+        /**
+         * Peak power at the driven wheels, watts. Zero keeps the original's linear thrust taper toward MaxSpeed;
+         * above zero the engine gives min(EngineForce, PowerAtWheels / speed) and air drag sets the top speed
+         * (imported models with a reference spec, audit 2026-12-07 B-03/B-04).
+         */
+        double PowerAtWheels = 0.0;
         double EnterRange = 0.0;
         int32 SeatCount = 0;
         FSeatDefinition Seats[MaxSeats];
