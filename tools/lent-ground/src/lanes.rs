@@ -133,6 +133,24 @@ fn round_pt(p: Pt) -> Value {
     json!([(p[0] * 100.0).round() / 100.0, (p[1] * 100.0).round() / 100.0])
 }
 
+/// Distance along a polyline to the point on it nearest p.
+fn along(line: &[Pt], p: Pt) -> f64 {
+    let (mut best, mut best_d, mut run) = (0.0, f64::INFINITY, 0.0);
+    for w in line.windows(2) {
+        let l = dist(w[0], w[1]);
+        if l > 1e-9 {
+            let t = (((p[0] - w[0][0]) * (w[1][0] - w[0][0]) + (p[1] - w[0][1]) * (w[1][1] - w[0][1])) / (l * l)).clamp(0.0, 1.0);
+            let d = dist(p, [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t]);
+            if d < best_d {
+                best_d = d;
+                best = run + t * l;
+            }
+        }
+        run += l;
+    }
+    best
+}
+
 /// What a car way is, or None if cars do not use it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoadKind {
@@ -299,7 +317,8 @@ pub struct Signal {
     pub kind: &'static str,
     pub junction: i64,
     /// Incoming lane and its phase (0 or 1).
-    pub stops: Vec<(usize, u8)>,
+    /// Incoming lane, its phase (0 or 1) and where along it the stop line is (metres from its start).
+    pub stops: Vec<(usize, u8, f64)>,
 }
 
 #[derive(Default, Debug)]
@@ -408,7 +427,30 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
             (junction_signal || crossing_signal).then_some((n.id, junction_signal))
         })
         .collect();
-    let split = |n: i64| uses.get(&n).copied().unwrap_or(0) >= 2 || signal_nodes.contains_key(&n);
+    // Road pieces meeting at each node (an end counts one, a pass two): three or more is a junction. A junction
+    // signal on a node that is not a junction but within APPROACH_M of one is that junction's approach light: it does
+    // not split the road (that left lanes under a metre long between it and the junction, which nothing can drive);
+    // it puts a stop line on the lane running into the junction instead.
+    let mut pieces: HashMap<i64, usize> = HashMap::new();
+    for r in &runs {
+        for (i, &n) in r.nodes.iter().enumerate() {
+            *pieces.entry(n).or_default() += if i == 0 || i + 1 == r.nodes.len() { 1 } else { 2 };
+        }
+    }
+    let approach: HashMap<i64, i64> = signal_nodes
+        .iter()
+        .filter(|(n, &junction_signal)| junction_signal && pieces.get(n).copied().unwrap_or(0) < 3)
+        .filter_map(|(&n, _)| {
+            pieces
+                .iter()
+                .filter(|(_, &d)| d >= 3)
+                .map(|(&j, _)| (j, dist(at[&j], at[&n])))
+                .filter(|(_, d)| *d <= APPROACH_M)
+                .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
+                .map(|(j, _)| (n, j))
+        })
+        .collect();
+    let split = |n: i64| uses.get(&n).copied().unwrap_or(0) >= 2 || (signal_nodes.contains_key(&n) && !approach.contains_key(&n));
 
     // ---- Segments: split at every meeting, then merge plain continuations ----
     let mut segments: Vec<Segment> = Vec::new();
@@ -439,7 +481,7 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
         order.sort_unstable();
         let candidate = order.into_iter().find_map(|node| {
             let list = &ends[&node];
-            if list.len() != 2 || list[0] == list[1] || signal_nodes.contains_key(&node) || boundary(at[&node]) {
+            if list.len() != 2 || list[0] == list[1] || (signal_nodes.contains_key(&node) && !approach.contains_key(&node)) || boundary(at[&node]) {
                 return None;
             }
             let (a, b) = (&segments[list[0]], &segments[list[1]]);
@@ -481,7 +523,7 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
         match degree.get(&n).copied().unwrap_or(0) {
             // A right turn's radius is about the setback less the lane's offset, so this keeps it near MIN_RADIUS_M.
             d if d >= 3 => widest[&n] + JUNCTION_MARGIN_M.max(MIN_RADIUS_M),
-            _ if signal_nodes.contains_key(&n) => CROSSING_SETBACK_M,
+            _ if signal_nodes.contains_key(&n) && !approach.contains_key(&n) => CROSSING_SETBACK_M,
             2 => DEGREE_TWO_SETBACK_M, // two roads that do not quite continue each other
             _ => 0.0,
         }
@@ -619,13 +661,24 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
             .map(|&j| (j, dist(at[&j], p)))
             .filter(|(_, d)| *d <= APPROACH_M)
             .min_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some(&j) = approach.get(&node) {
+            // The lanes through the light towards its junction stop just before it.
+            let stops: Vec<(usize, u8, f64)> = net
+                .lanes
+                .iter()
+                .filter(|l| l.to_node == j && segments[l.segment].nodes.contains(&node))
+                .map(|l| (l.id, 0, (along(&l.pts, p) - CROSSING_SETBACK_M).max(0.5)))
+                .collect();
+            net.signals.push(Signal { node, at: p, kind: "junction_approach", junction: j, stops });
+            continue;
+        }
         let (kind, junction) = match (degree.get(&node).copied().unwrap_or(0) >= 3, is_junction_signal, nearest) {
             (true, _, _) => ("junction", node),
             (false, true, Some((j, _))) => ("junction_approach", j),
             _ => ("crossing", node),
         };
         let stops: Vec<usize> = incoming.get(&node).cloned().unwrap_or_default();
-        net.signals.push(Signal { node, at: p, kind, junction, stops: stops.into_iter().map(|l| (l, 0)).collect() });
+        net.signals.push(Signal { node, at: p, kind, junction, stops: stops.into_iter().map(|l| (l, 0, length(&net.lanes[l].pts))).collect() });
     }
     // Two phases per junction, by approach heading: approaches within 45 degrees of the first approach's
     // axis (either way along it) share its phase, the rest take the other (audit A-04: not by compass).
@@ -826,7 +879,7 @@ pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, sources: V
         .map(|s| {
             json!({
                 "node": s.node, "at": round_pt(s.at), "kind": s.kind, "junction": s.junction,
-                "stops": s.stops.iter().map(|(l, p)| json!({ "lane": l, "phase": p })).collect::<Vec<_>>(),
+                "stops": s.stops.iter().map(|(l, p, m)| json!({ "lane": l, "phase": p, "stop_m": (m * 100.0).round() / 100.0 })).collect::<Vec<_>>(),
             })
         })
         .collect();
@@ -987,7 +1040,7 @@ mod tests {
         let s = &net.signals[0];
         assert_eq!(s.kind, "junction");
         assert_eq!(s.stops.len(), 4);
-        for &(lane, phase) in &s.stops {
+        for &(lane, phase, _) in &s.stops {
             let l = &net.lanes[lane];
             let east_west = l.from_node == 10 || l.from_node == 11;
             let first_is_east_west = {
@@ -1007,9 +1060,31 @@ mod tests {
         let s = &net.signals[0];
         assert_eq!(s.kind, "crossing");
         assert_eq!(s.stops.len(), 2, "one stop line per approaching lane");
-        for &(lane, _) in &s.stops {
+        for &(lane, _, _) in &s.stops {
             assert!((dist(*net.lanes[lane].pts.last().unwrap(), [60.0, 0.0]) - (CROSSING_SETBACK_M.powi(2) + 3.75f64.powi(2) / 4.0).sqrt()).abs() < 0.5);
         }
+    }
+
+    #[test]
+    fn an_approach_light_stops_the_lane_into_its_junction_without_splitting_it() {
+        // The plus junction with a light 10 m west of it on the west arm.
+        let mut n = osm(
+            vec![
+                way(1, &[(10, [-100.0, 0.0]), (5, [-10.0, 0.0]), (0, [0.0, 0.0]), (11, [100.0, 0.0])], &[("highway", "residential")]),
+                way(2, &[(20, [0.0, -100.0]), (0, [0.0, 0.0]), (21, [0.0, 100.0])], &[("highway", "residential")]),
+            ],
+            Vec::new(),
+        );
+        n.nodes.push(Node { id: 5, tags: tags(&[("highway", "traffic_signals")]), at: [-10.0, 0.0] });
+        let net = build(&n, &[], 1000.0);
+        assert_eq!(net.lanes.len(), 8, "no stub lanes between the light and the junction");
+        assert!(net.lanes.iter().all(|l| length(&l.pts) > 4.0));
+        let s = &net.signals[0];
+        assert_eq!((s.kind, s.junction), ("junction_approach", 0));
+        assert_eq!(s.stops.len(), 1, "only traffic heading into the junction");
+        let (lane, _, stop) = s.stops[0];
+        assert_eq!((net.lanes[lane].from_node, net.lanes[lane].to_node), (10, 0));
+        assert!((stop - (90.0 - CROSSING_SETBACK_M)).abs() < 0.05, "stop line at {stop} m");
     }
 
     #[test]

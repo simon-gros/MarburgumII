@@ -70,6 +70,8 @@ namespace MarburgumII::CarLanes
     {
         int32 Lane = INDEX_NONE;
         uint8 Phase = 0;
+        /** Where the stop line is along the lane, metres from its start: its end at a junction, before the light on an approach. */
+        double StopM = -1.0;
     };
 
     struct FSignal
@@ -99,7 +101,8 @@ namespace MarburgumII::CarLanes
 
     /**
      * What is inconsistent: ids out of order, a connector naming a lane that is not there or not joining its two lanes'
-     * ends, a lane's Next not matching the connectors that leave it, a signal stopping a lane that does not end at it.
+     * ends, a lane's Next not matching the connectors that leave it, a signal stopping a lane that does not end at it or
+     * at its junction, or a stop line off its lane.
      * Empty when sound.
      */
     MARBURGUMIISHARED_API TArray<FString> Problems(const FNetwork& Network);

@@ -148,7 +148,9 @@ namespace MarburgumII::CarLanes
                 {
                     const TSharedPtr<FJsonObject> Stop = Value.IsValid() ? Value->AsObject() : nullptr;
                     if (!Stop.IsValid()) { continue; }
-                    Signal.Stops.Add({ static_cast<int32>(ReadId(Stop, TEXT("lane"))), static_cast<uint8>(ReadId(Stop, TEXT("phase"))) });
+                    FStop Entry{ static_cast<int32>(ReadId(Stop, TEXT("lane"))), static_cast<uint8>(ReadId(Stop, TEXT("phase"))) };
+                    Stop->TryGetNumberField(TEXT("stop_m"), Entry.StopM);
+                    Signal.Stops.Add(Entry);
                 }
             }
             OutNetwork.Signals.Add(MoveTemp(Signal));
@@ -200,9 +202,14 @@ namespace MarburgumII::CarLanes
         {
             for (const FStop& Stop : Signal.Stops)
             {
-                if (!Network.Lanes.IsValidIndex(Stop.Lane) || Network.Lanes[Stop.Lane].ToNode != Signal.Node)
+                if (!Network.Lanes.IsValidIndex(Stop.Lane)
+                    || (Network.Lanes[Stop.Lane].ToNode != Signal.Node && Network.Lanes[Stop.Lane].ToNode != Signal.Junction))
                 {
                     Out.Add(FString::Printf(TEXT("signal at node %lld stops lane %d, which does not end there"), Signal.Node, Stop.Lane));
+                }
+                else if (Stop.StopM <= 0.0 || Stop.StopM > Network.Lanes[Stop.Lane].LengthM + 0.05)
+                {
+                    Out.Add(FString::Printf(TEXT("signal at node %lld puts lane %d's stop line at %.2f m, off its %.2f m"), Signal.Node, Stop.Lane, Stop.StopM, Network.Lanes[Stop.Lane].LengthM));
                 }
             }
         }

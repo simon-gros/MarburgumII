@@ -11,6 +11,7 @@
 #include "MarburgumCarLanes.h"
 #include "MarburgumGameState.h"
 #include "MarburgumTrafficRoute.h"
+#include "MarburgumTrafficSignal.h"
 #include "MarburgumVehicle.h"
 
 // ADR-102: the game reads the car lane network (ADR-101), and the traffic pilot drives real junctions of it.
@@ -40,11 +41,20 @@ namespace MarburgumCarLanesTests
         int32 To = INDEX_NONE;
     };
 
-    FChain FindChain(const FNetwork& Network, ETurn Turn)
+    bool IsStopped(const FNetwork& Network, int32 Lane)
+    {
+        for (const FSignal& S : Network.Signals)
+        {
+            if (S.Kind != ESignalKind::Crossing && S.Stops.ContainsByPredicate([Lane](const FStop& Stop) { return Stop.Lane == Lane; })) { return true; }
+        }
+        return false;
+    }
+
+    FChain FindChain(const FNetwork& Network, ETurn Turn, bool bSignalled = false)
     {
         for (const FConnector& C : Network.Connectors)
         {
-            if (C.Turn != Turn || !IsComfortable(C)) { continue; }
+            if (C.Turn != Turn || !IsComfortable(C) || IsStopped(Network, C.From) != bSignalled) { continue; }
             const FLane& From = Network.Lanes[C.From];
             const FLane& To = Network.Lanes[C.To];
             if (!IsSpawnable(From) || !IsSpawnable(To) || From.bBridge || To.bBridge) { continue; }
@@ -57,8 +67,8 @@ namespace MarburgumCarLanesTests
     class FDriveChain final : public IAutomationLatentCommand
     {
     public:
-        FDriveChain(FAutomationTestBase& InTest, TSharedRef<FNetwork> InNetwork, ETurn InTurn, const TCHAR* InName)
-            : Test(InTest), Network(InNetwork), Turn(InTurn), Name(InName) {}
+        FDriveChain(FAutomationTestBase& InTest, TSharedRef<FNetwork> InNetwork, ETurn InTurn, const TCHAR* InName, bool bInSignalled = false)
+            : Test(InTest), Network(InNetwork), Turn(InTurn), Name(InName), bSignalled(bInSignalled) {}
         ~FDriveChain() override { Close(); }
 
         bool Update() override
@@ -71,6 +81,14 @@ namespace MarburgumCarLanesTests
                 return false;
             }
             World->Tick(LEVELTICK_All, 1.f / 60.f);
+            AMarburgumTrafficRoute* Source = Routes.Lanes.FindRef(Chain.From);
+            AMarburgumTrafficRoute* Through = Routes.Connectors.FindRef(Chain.Connector);
+            if (bSignalled && Car->TrafficRoute == Source && FMath::Abs(Car->GetForwardSpeed()) < 0.25 && World->GetTimeSeconds() > 2.0) { HeldSeconds += 1.0 / 60.0; }
+            if (bSignalled && !bEnteredJunction && Car->TrafficRoute == Through)
+            {
+                bEnteredJunction = true;
+                EnteredOn = Source->Signal->AspectAt(Source->SignalAxis, World->GetTimeSeconds());
+            }
             AMarburgumTrafficRoute* Target = Routes.Lanes.FindRef(Chain.To);
             if (Car->TrafficRoute == Target)
             {
@@ -87,6 +105,13 @@ namespace MarburgumCarLanesTests
             Test.TestTrue(FString::Printf(TEXT("%s: the pilot took the connector onto the next lane"), Name), bReached && Progress >= 15.0);
             Test.TestTrue(FString::Printf(TEXT("%s: stayed within 1.5 m of the lanes (%.2f m)"), Name, MaxOffset), MaxOffset <= 1.5);
             Test.TestEqual(FString::Printf(TEXT("%s: no impacts"), Name), Car->GetImpactCount(), 0);
+            if (bSignalled)
+            {
+                Test.AddInfo(FString::Printf(TEXT("%s: %d light(s); held %.1f s before the line; entered the junction on %s"), Name, Routes.Signals.Num(), HeldSeconds,
+                    EnteredOn == EMarburgumSignalAspect::Green ? TEXT("green") : EnteredOn == EMarburgumSignalAspect::Amber ? TEXT("amber") : TEXT("red")));
+                Test.TestTrue(FString::Printf(TEXT("%s: a light for the junction"), Name), Routes.Signals.Num() >= 1 && Source->Signal != nullptr);
+                Test.TestTrue(FString::Printf(TEXT("%s: never entered the junction on red"), Name), bEnteredJunction && EnteredOn != EMarburgumSignalAspect::Red);
+            }
             Close();
             return true;
         }
@@ -110,7 +135,7 @@ namespace MarburgumCarLanesTests
 
         bool Setup()
         {
-            Chain = FindChain(*Network, Turn);
+            Chain = FindChain(*Network, Turn, bSignalled);
             if (!Test.TestTrue(FString::Printf(TEXT("%s: a real junction to drive"), Name), Chain.Connector != INDEX_NONE)) { return false; }
             const auto Init = UWorld::InitializationValues().CreateNavigation(false).CreateAISystem(false).ShouldSimulatePhysics(true);
             World = UWorld::CreateWorld(EWorldType::Game, false, NAME_None, nullptr, true, ERHIFeatureLevel::Num, &Init);
@@ -163,6 +188,10 @@ namespace MarburgumCarLanesTests
         TSharedRef<FNetwork> Network;
         const ETurn Turn;
         const TCHAR* Name;
+        const bool bSignalled;
+        bool bEnteredJunction = false;
+        EMarburgumSignalAspect EnteredOn = EMarburgumSignalAspect::Red;
+        double HeldSeconds = 0.0;
         FChain Chain;
         UWorld* World = nullptr;
         AMarburgumVehicle* Car = nullptr;
@@ -220,6 +249,7 @@ bool FMarburgumCarLaneDriveTest::RunTest(const FString& Parameters)
     ADD_LATENT_AUTOMATION_COMMAND(MarburgumCarLanesTests::FDriveChain(*this, Network, ETurn::Right, TEXT("Right turn")));
     ADD_LATENT_AUTOMATION_COMMAND(MarburgumCarLanesTests::FDriveChain(*this, Network, ETurn::Straight, TEXT("Straight on")));
     ADD_LATENT_AUTOMATION_COMMAND(MarburgumCarLanesTests::FDriveChain(*this, Network, ETurn::Left, TEXT("Left turn")));
+    ADD_LATENT_AUTOMATION_COMMAND(MarburgumCarLanesTests::FDriveChain(*this, Network, ETurn::Straight, TEXT("Signalled junction"), true));
     return true;
 }
 #endif

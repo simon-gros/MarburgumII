@@ -3,6 +3,7 @@
 #include "Components/SplineComponent.h"
 #include "Engine/World.h"
 #include "MarburgumTrafficRoute.h"
+#include "MarburgumTrafficSignal.h"
 
 namespace MarburgumCarLaneRoutes
 {
@@ -61,6 +62,34 @@ namespace MarburgumCarLaneRoutes
                 Route->Exits.Add(*To);
                 (*From)->Exits.Add(Route);
                 Out.Connectors.Add(ConnectorId, Route);
+            }
+        }
+        // Lights. A signal's JunctionId keys its cycle offset; give each junction its index among the file's junctions
+        // in node order, so the same junction keeps the same offset for as long as the file is the same.
+        TArray<int64> Junctions;
+        for (const FSignal& Signal : Network.Signals) { Junctions.AddUnique(Signal.Junction); }
+        Junctions.Sort();
+        constexpr double StopBeforeEndCm = 50.0;
+        for (const FSignal& Signal : Network.Signals)
+        {
+            for (const FStop& Stop : Signal.Stops)
+            {
+                AMarburgumTrafficRoute* const* Route = Out.Lanes.Find(Stop.Lane);
+                if (!Route) { continue; }
+                AMarburgumTrafficSignal*& Light = Out.Signals.FindOrAdd(Signal.Junction);
+                if (!Light)
+                {
+                    Light = World.SpawnActor<AMarburgumTrafficSignal>(Signal.At, FRotator::ZeroRotator);
+                    if (!Light) { continue; }
+                    Light->JunctionId = Junctions.IndexOfByKey(Signal.Junction);
+                }
+                (*Route)->Signal = Light;
+                (*Route)->SignalAxis = Stop.Phase == 0 ? EMarburgumSignalAxis::EastWest : EMarburgumSignalAxis::NorthSouth;
+                // The file's stop line, but never closer to the lane's end than StopBeforeEndCm: the pilot ignores a line at
+                // or past the end of its route.
+                const double Length = (*Route)->Lane->GetSplineLength();
+                const double Wanted = Stop.StopM > 0.0 ? Stop.StopM * 100.0 : Length;
+                (*Route)->StopLineDistance = FMath::Clamp(Wanted, 1.0, FMath::Max(1.0, Length - StopBeforeEndCm));
             }
         }
         return Out;
