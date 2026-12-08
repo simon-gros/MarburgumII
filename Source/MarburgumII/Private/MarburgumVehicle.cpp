@@ -681,6 +681,7 @@ void AMarburgumVehicle::StepTrafficAuthority()
         // Seat entry already clears the preceding inputs. Never overwrite human input here.
         bTrafficControlling = false;
         NextTrafficUpdateAt = 0.0;
+        TrafficOffRouteSince = -1.0;
         TrafficChosenFrom.Reset();
         TrafficChosenExit.Reset();
         return;
@@ -709,6 +710,23 @@ void AMarburgumVehicle::StepTrafficAuthority()
     if (Now < NextTrafficUpdateAt) { return; }
     NextTrafficUpdateAt = Now + 0.1;
     bTrafficControlling = true;
+    // An empty car that cannot follow its lane (pushed off it, abandoned by a player, misaligned at a seam) holds,
+    // then gives the route up and parks with its lamps off rather than blocking the lane forever (ADR-100, C-10).
+    const auto HoldOffRoute = [&](const TCHAR* Reason)
+    {
+        if (TrafficOffRouteSince < 0.0) { TrafficOffRouteSince = Now; }
+        SetIntent({});
+        if (Now - TrafficOffRouteSince < OffRouteReleaseSeconds) { return; }
+        UE_LOG(LogMarburgumNet, Log, TEXT("%s role=server event=traffic_released vehicle=%s route=%s reason=%s held_s=%.1f"), LogPrefix,
+            *VehicleId.ToString(), *GetNameSafe(TrafficRoute), Reason, Now - TrafficOffRouteSince);
+        TrafficRoute = nullptr;
+        bTrafficControlling = false;
+        NextTrafficUpdateAt = 0.0;
+        TrafficOffRouteSince = -1.0;
+        TrafficChosenFrom.Reset();
+        TrafficChosenExit.Reset();
+        TrafficSignalLatches.Reset();
+    };
 
     const FVehicleDefinition* Definition = GetDefinition();
     double Length = Lane->GetSplineLength();
@@ -749,7 +767,7 @@ void AMarburgumVehicle::StepTrafficAuthority()
         }
         else
         {
-            SetIntent({});
+            HoldOffRoute(TEXT("seam"));
             return;
         }
     }
@@ -795,9 +813,10 @@ void AMarburgumVehicle::StepTrafficAuthority()
                 FVector::Dist2D(Origin, Point(Along)), FVector::DotProduct(Forward, Direction(Along)));
         }
 #endif
-        SetIntent({});
+        HoldOffRoute(TEXT("off_lane"));
         return;
     }
+    TrafficOffRouteSince = -1.0;
     const double Speed = FVector::DotProduct(Body->GetPhysicsLinearVelocity(), Forward) / Cm;
     const FMarburgumWeather* Weather = AMarburgumGameState::WeatherOf(GetWorld());
     const bool bKnown = Weather && Weather->bKnown;
@@ -913,8 +932,18 @@ void AMarburgumVehicle::StepTrafficAuthority()
                     *GetNameSafe(Hit.GetActor()), *GetNameSafe(Hit.GetComponent()), Gap, *Hit.ImpactPoint.ToString());
             }
 #endif
-            TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, Gap - Profile.StopClearance, Decel, Reaction));
-            bEmergencyStop |= Gap <= Profile.StopClearance || FMath::Square(Speed) > 2.0 * Decel * FMath::Max(0.0, Gap - Profile.StopClearance);
+            // A moving leader is followed, not treated as a parked car (ADR-100, audit A-14): its speed along this
+            // lane buys the room it needs to stop hard. Anything still, or coming the other way, counts as stopped.
+            double LeaderSpeed = 0.0;
+            if (const UPrimitiveComponent* Other = Hit.GetComponent())
+            {
+                const FVector Velocity = Other->IsSimulatingPhysics() ? Other->GetPhysicsLinearVelocity()
+                    : (Hit.GetActor() ? Hit.GetActor()->GetVelocity() : FVector::ZeroVector);
+                LeaderSpeed = FMath::Max(0.0, FVector::DotProduct(Velocity, Direction(Along + (Offset + SampleStep) * Cm)) / Cm);
+            }
+            const double Room = FollowRoom(LeaderSpeed, Gap, Profile.StopClearance);
+            TargetSpeed = FMath::Min(TargetSpeed, FollowSpeed(LeaderSpeed, Gap, Profile.StopClearance, Decel, Reaction));
+            bEmergencyStop |= Gap <= Profile.StopClearance || FMath::Square(Speed) > 2.0 * Decel * FMath::Max(0.0, Room);
             break;
         }
     }

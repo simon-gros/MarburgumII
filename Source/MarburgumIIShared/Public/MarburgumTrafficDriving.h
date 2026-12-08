@@ -41,6 +41,30 @@ namespace MarburgumII::TrafficDriving
         return FMath::Max(Goal, FMath::Sqrt(Delay * Delay + Goal * Goal + 2.0 * A * FMath::Max(0.0, AvailableDistance)) - Delay);
     }
 
+    /**
+     * Hard braking a leader might do (m/s^2). A follower keeps to a speed it can stop from within the gap plus the
+     * leader's own stopping distance at this rate (ADR-100, audit A-14); a Marburgum number, about 0.6 g.
+     */
+    inline constexpr double LeaderHardBrake = 6.0;
+
+    /** An empty traffic car this long off its lane (displaced, misaligned at a seam) gives the route up and parks. */
+    inline constexpr double OffRouteReleaseSeconds = 10.0;
+
+    /**
+     * Speed cap behind something moving at LeaderSpeed along our lane (m/s, negative counts as stopped). With a
+     * stationary leader this is the obstacle stop it replaces.
+     */
+    inline double FollowRoom(double LeaderSpeed, double Gap, double Clearance)
+    {
+        const double Leader = FMath::IsFinite(LeaderSpeed) ? FMath::Max(0.0, LeaderSpeed) : 0.0;
+        return Gap - Clearance + Leader * Leader / (2.0 * LeaderHardBrake);
+    }
+
+    inline double FollowSpeed(double LeaderSpeed, double Gap, double Clearance, double Deceleration, double ReactionSeconds)
+    {
+        return ApproachSpeed(0.0, FollowRoom(LeaderSpeed, Gap, Clearance), Deceleration, ReactionSeconds);
+    }
+
     struct FWeatherScale { double Speed; double Brake; };
 
     inline FWeatherScale WeatherScale(double Wetness, double SnowDepth, double Fog)

@@ -197,6 +197,9 @@ public:
     int32 GetWheelsInWater() const { return Motion.WheelsInWater; }
     int32 GetImpactCount() const { return Motion.ImpactCount; }
 
+    /** Server: the traffic pilot is driving this car right now. */
+    bool IsTrafficControlling() const { return bTrafficControlling; }
+
     /** Server: the held intent, for evidence. */
     float GetThrottleAuthority() const { return Throttle; }
 
@@ -252,6 +255,8 @@ private:
     float PresentedEnginePitch = 0.9f;
     bool bTrafficControlling = false;
     double NextTrafficUpdateAt = 0.0;
+    /** When the empty car first could not follow its lane; negative while it can (ADR-100, audit C-10). */
+    double TrafficOffRouteSince = -1.0;
     TWeakObjectPtr<AMarburgumTrafficRoute> TrafficChosenFrom;
     TWeakObjectPtr<AMarburgumTrafficRoute> TrafficChosenExit;
     uint32 TrafficLaneTransitions = 0;

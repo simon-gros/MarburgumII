@@ -1556,3 +1556,16 @@ The evening review of 20 November listed two open P0 security points on ADR-083:
 **Not covered.** Phases are still per compass axis; the validator reports a conflict but does not resolve it. There is still no right-of-way or conflict-zone model for unsignalled junctions (A-02). No placed signals exist in a map yet, so nothing real has been validated. The sweep's 150 cm ceiling misses overhanging loads above it. No owner drive, no packaged build. Live traffic stays off.
 
 The ADR-099 code was written by a parallel session that stopped before committing; this session built it, ran it and recorded it.
+
+## ADR-100 - The traffic pilot follows a moving leader by its speed, and an empty car that cannot follow its lane parks (accepted 2026-12-08)
+
+**Problem.** The 2026-12-07 traffic audit found that the pilot treated anything ahead in its lane as parked (A-14): it kept reaction plus braking distance from the leader's rear bumper, so a queue moved in stop-and-go steps far behind its leader. An empty traffic car that could not follow its lane (pushed off it, left by a player 3.5 m or more away, misaligned at a seam) held its brake in place forever, lamps on (C-10, part of A-05).
+
+**Decision.**
+
+- **Following.** When the sweep hits something, its speed along the lane (a simulated body's velocity, otherwise the actor's) is the leader's speed; anything still or coming the other way counts as stopped. The follower keeps to a speed from which it can stop within the gap, minus its profile's stop clearance, plus the leader's own stopping distance at 6 m/s2 (`TrafficDriving::FollowSpeed`, a Marburgum number of about 0.6 g). A stopped leader gives exactly the old obstacle stop. Following an everyday-profile car at 9.5 m/s settles at about 15 m instead of 23 m.
+- **Release.** An empty traffic car that cannot follow its lane holds on the brake for 10 s, then gives up its route: `TrafficRoute` is cleared, the pilot stops controlling it and its lamps go out. It stays where it is as a parked car. A driver getting in resets the timer.
+
+**Evidence.** All 78 `Marburgum.*` tests pass (`Saved/Logs/all-marburgum-adr100.log`). `Marburgum.Vehicles.TrafficFollow` checks the law (a stopped or oncoming leader is an obstacle; a hard-braking 12 m/s leader still leaves the clearance) and drives an everyday Golf behind a heavy-profile one: over 10-16 s the follower averaged 9.39 m/s against the leader's 9.20 at a mean gap of 16.4 m (never under 16.0 m), with no impacts. In the same world a traffic car spawned 6 m off its lane still held its route at 5 s and released it at 10.0 s, parked with no impact. The sweep, signal and crossing results are unchanged.
+
+**Not covered.** A car stuck behind a stationary blocker still waits forever: overtaking and re-routing need the opposing lane and the junction graph (A-05, A-06). Released cars are never despawned; that needs traffic population (A-08). A displaced car parks rather than rejoining its lane. Platoons longer than two cars and a leader braking hard in-world were not driven. No owner drive, no packaged build. Live traffic stays off.
