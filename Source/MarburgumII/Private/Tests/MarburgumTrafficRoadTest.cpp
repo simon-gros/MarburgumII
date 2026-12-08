@@ -114,19 +114,10 @@ namespace
         if (bSignal)
         {
             Route->Signal = World->SpawnActor<AMarburgumTrafficSignal>();
-            Route->Signal->JunctionId = 70; // First north-south green is about 10.2 s after world start.
+            Route->Signal->JunctionId = 77; // First north-south green is about 10.2 s after world start (ADR-098 cycle).
             Route->SignalAxis = EMarburgumSignalAxis::NorthSouth;
             Route->StopLineDistance = 1800.0;
-            for (int32 Tick = 0; Tick < 164; ++Tick)
-            {
-                const double T = Tick * 0.1;
-                Test.TestTrue(TEXT("Conflicting approaches cannot both admit cars"),
-                    Route->Signal->AspectAt(EMarburgumSignalAxis::EastWest, T) == EMarburgumSignalAspect::Red ||
-                    Route->Signal->AspectAt(EMarburgumSignalAxis::NorthSouth, T) == EMarburgumSignalAspect::Red);
-            }
-            Test.TestTrue(TEXT("Both axes have a common all-red phase"),
-                Route->Signal->AspectAt(EMarburgumSignalAxis::EastWest, 1.0) == EMarburgumSignalAspect::Red &&
-                Route->Signal->AspectAt(EMarburgumSignalAxis::NorthSouth, 1.0) == EMarburgumSignalAspect::Red);
+            // Cycle properties for every junction are in Marburgum.Vehicles.TrafficSignalCycle.
             using S = AMarburgumTrafficSignal;
             using A = EMarburgumSignalAspect;
             Test.TestTrue(TEXT("Amber stops when there is enough room"), S::ShouldStop(A::Amber, 16, 8, 4, .5));
@@ -238,13 +229,14 @@ namespace
             if (Rear >= JunctionX + ConflictHalf && ClearTime[I] < 0) { ClearTime[I] = Time; }
         }
         bOverlap |= Occupied[0] && Occupied[1];
-        if (++Step < 1200 && ClearTime[1] < 0) { return false; }
+        // The cross car's first green is 18 s in (ADR-098 cycle, junction 0); allow it 12 s more to clear.
+        if (++Step < 1800 && ClearTime[1] < 0) { return false; }
         Test.AddInfo(FString::Printf(TEXT("Crossing %s: E/W entry/clear %.2f/%.2f s; N/S entry/clear %.2f/%.2f s; red gap %.2f m; hold %.2f s; overlap=%d; impacts=%d/%d"),
             bWet ? TEXT("wet") : TEXT("dry"), EntryTime[0], ClearTime[0], EntryTime[1], ClearTime[1], MinRedGap / 100, RedHold,
             bOverlap, Car->GetImpactCount(), CrossCar->GetImpactCount()));
-        // 0.5 s proves a real stop at red. The hold length is set by the fixed cycle and the car's launch: with the
-        // Golf II's real power (audit B-03, 0.32 g off the line) the wet run holds 0.93 s, against 1.25 s before.
-        Test.TestTrue(TEXT("Red-side car stopped before the line"), MinRedGap > 0 && RedHold >= 0.5);
+        // ADR-097 had to accept 0.5 s here under the 16.384 s clock; the ADR-098 cycle holds the red side about
+        // 13 s, so the original 1.0 s requirement is back.
+        Test.TestTrue(TEXT("Red-side car stopped before the line"), MinRedGap > 0 && RedHold >= 1.0);
         Test.TestTrue(TEXT("Both cars fully cleared in signal order"), EntryTime[0] >= 0 && ClearTime[0] > EntryTime[0] &&
             EntryTime[1] > ClearTime[0] && ClearTime[1] > EntryTime[1]);
         Test.TestFalse(TEXT("Cars never occupied the conflict zone together"), bOverlap);

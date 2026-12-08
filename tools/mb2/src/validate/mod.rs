@@ -11,6 +11,7 @@ mod plants;
 mod python_free;
 mod scripts;
 mod street;
+mod traffic;
 mod ui_ontology;
 mod vehicles;
 
@@ -19,13 +20,14 @@ use crate::repo::{self, Problems};
 /// A check returns its success summary lines, or records problems.
 type Check = fn(&std::path::Path, &mut Problems) -> Vec<String>;
 
-const CHECKS: [(&str, &str, Check); 13] = [
+const CHECKS: [(&str, &str, Check); 14] = [
     ("ui-ontology", "UI/HUD ontology", ui_ontology::check),
     ("chat", "Chat source contract", chat::check),
     ("gameplay", "Gameplay contract", gameplay::check),
     ("vehicles", "Vehicle contract", vehicles::check),
     ("combat", "Combat contract", combat::check),
     ("street", "Street contract", street::check),
+    ("traffic", "Traffic signals", traffic::check),
     ("lights", "Street lamps", lights::check),
     ("plants", "Trees and bushes", plants::check),
     ("furniture", "Street furniture", furniture::check),
@@ -41,7 +43,7 @@ pub fn run(which: &str) -> u8 {
         .filter(|(name, _, _)| which == "all" || which == *name)
         .collect();
     if selected.is_empty() {
-        eprintln!("Unknown check '{which}'; use ui-ontology, chat, gameplay, vehicles, combat, street, lights, plants, furniture, python-free, scripts, accounts, history or all.");
+        eprintln!("Unknown check '{which}'; use ui-ontology, chat, gameplay, vehicles, combat, street, traffic, lights, plants, furniture, python-free, scripts, accounts, history or all.");
         return 2;
     }
     let root = repo::root();

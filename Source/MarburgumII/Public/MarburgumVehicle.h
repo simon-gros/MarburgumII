@@ -255,6 +255,14 @@ private:
     TWeakObjectPtr<AMarburgumTrafficRoute> TrafficChosenFrom;
     TWeakObjectPtr<AMarburgumTrafficRoute> TrafficChosenExit;
     uint32 TrafficLaneTransitions = 0;
+    /** Stop/go decision per signalled route ahead, held from amber to the next green (ADR-098). Server only. */
+    struct FTrafficSignalLatch
+    {
+        TWeakObjectPtr<const AMarburgumTrafficRoute> Route;
+        uint8 Commit = 0; // EMarburgumSignalCommit
+        double Gap = 0.0; // Closest front gap to the line since the decision, metres.
+    };
+    TArray<FTrafficSignalLatch, TInlineAllocator<2>> TrafficSignalLatches;
 
     mutable FName CachedTuningId;
     mutable const MarburgumII::Vehicles::FVehicleDefinition* CachedTuningBase = nullptr;

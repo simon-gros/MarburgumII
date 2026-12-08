@@ -840,6 +840,12 @@ void AMarburgumVehicle::StepTrafficAuthority()
     const FVector Raise(0, 0, 70.0); // Route spline is authored at road surface.
     const double Front = Definition->BodyLength * 0.5;
     bool bEmergencyStop = false;
+    // Decisions for routes no longer ahead of the car are spent.
+    TrafficSignalLatches.RemoveAll([this, Exit](const FTrafficSignalLatch& Latch)
+    {
+        const AMarburgumTrafficRoute* Route = Latch.Route.Get();
+        return !Route || (Route != TrafficRoute.Get() && Route != Exit);
+    });
     const auto ApplySignal = [&](const AMarburgumTrafficRoute* Route, double BeforeStart, double RouteLength, bool bWrap)
     {
         const double StopLine = Route->StopLineDistance;
@@ -849,7 +855,32 @@ void AMarburgumVehicle::StepTrafficAuthority()
         const double FrontGap = ToLine - Front;
         constexpr double LineBuffer = 0.75;
         const auto Aspect = Route->Signal->AspectAt(Route->SignalAxis, Now);
-        if (AMarburgumTrafficSignal::ShouldStop(Aspect, FrontGap, Speed, Decel, Reaction))
+        FTrafficSignalLatch* Latch = TrafficSignalLatches.FindByPredicate(
+            [Route](const FTrafficSignalLatch& Entry) { return Entry.Route.Get() == Route; });
+        // On a closed loop the line comes round again: a gap that grew since the decision is the next lap.
+        if (Latch && FrontGap > Latch->Gap + 1.0)
+        {
+            TrafficSignalLatches.RemoveAll([Route](const FTrafficSignalLatch& Entry) { return Entry.Route.Get() == Route; });
+            Latch = nullptr;
+        }
+        const auto Held = Latch ? static_cast<EMarburgumSignalCommit>(Latch->Commit) : EMarburgumSignalCommit::None;
+        // Latch the decision taken at amber (audit A-01): a car that goes is never stopped by the red that
+        // follows, and a car that stops does not roll on because its bumper slid over the line.
+        const AMarburgumTrafficSignal::FDecision Decision = AMarburgumTrafficSignal::Decide(Aspect, Held, FrontGap, Speed, Decel, Reaction);
+        if (Decision.Commit == EMarburgumSignalCommit::None)
+        {
+            if (Latch) { TrafficSignalLatches.RemoveAll([Route](const FTrafficSignalLatch& Entry) { return Entry.Route.Get() == Route; }); }
+        }
+        else if (Latch) { Latch->Commit = static_cast<uint8>(Decision.Commit); Latch->Gap = FMath::Min(Latch->Gap, FrontGap); }
+        else { TrafficSignalLatches.Add({ Route, static_cast<uint8>(Decision.Commit), FrontGap }); }
+#if WITH_DEV_AUTOMATION_TESTS
+        if (Decision.Commit != Held)
+        {
+            UE_LOG(LogTemp, Verbose, TEXT("MB2TRAFFIC role=server event=signal_commit vehicle=%s commit=%d gap_m=%.2f speed=%.2f"),
+                *GetName(), static_cast<int32>(Decision.Commit), FrontGap, Speed);
+        }
+#endif
+        if (Decision.bStop)
         {
             TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, FrontGap - LineBuffer, Decel, Reaction));
             bEmergencyStop |= FrontGap <= LineBuffer || FMath::Square(FMath::Max(0.0, Speed)) >

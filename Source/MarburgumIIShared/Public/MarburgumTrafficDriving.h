@@ -61,7 +61,9 @@ namespace MarburgumII::TrafficDriving
             return {};
         }
         const double Error = TargetSpeed - FMath::Abs(Speed);
+        // The brake tracks the planned approach closely: a lagging car reaches the stop still rolling and has to
+        // finish with an emergency stop (ADR-098, Marburgum.Vehicles.TrafficSignalDilemma).
         return { static_cast<float>(FMath::Clamp((Error - 0.20) / 3.0, 0.0, 0.65)),
-            static_cast<float>(FMath::Clamp((-Error - 0.20) / 2.0, 0.0, 1.0)) };
+            static_cast<float>(FMath::Clamp((-Error - 0.10) / 1.0, 0.0, 1.0)) };
     }
 }

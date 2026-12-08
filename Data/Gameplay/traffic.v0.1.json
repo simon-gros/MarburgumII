@@ -1,0 +1,16 @@
+{
+  "format": "marburgumii.traffic",
+  "version": "0.1.0",
+  "status": "traffic_pilot",
+  "description": "Traffic-signal timing for the traffic pilot (ADR-098). Mirrors MarburgumIIShared/Public/MarburgumTrafficSignalContract.h; `mb2 validate traffic` keeps them in step. Two approach groups take turns: green, amber, all-red. Times in seconds, distances in metres.",
+  "provenance": {
+    "source": "Marburgum II, authored 2026-12-08 for ADR-098.",
+    "review": "Replaces the original port's 16.384 s clock and 5 s green / 1 s amber cuts (UnrealMarburgum MarburgumAmbientPopulation.cpp), which were GTA III's and which ADR-044 excludes. Amber follows reaction + v / (2 * comfortable deceleration) for every driver profile in MarburgumTrafficDriving.h at its cruise speed in the worst weather the pilot models. The per-junction offset hash is the original author's own and is kept."
+  },
+  "signal": {
+    "green_seconds": 12.0,
+    "amber_seconds": 4.0,
+    "all_red_seconds": 2.0,
+    "overrun_tolerance_m": 1.5
+  }
+}
