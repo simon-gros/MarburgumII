@@ -515,10 +515,10 @@ int32 UMarburgumRebuildFacadesCommandlet::Main(const FString& Params)
     for (UMaterialInterface* Used : { Parent, Plaster })
     {
         UMaterial* Base = Used ? Used->GetMaterial() : nullptr;
-        if (Base && !Base->bUsedWithInstancedStaticMeshes)
+        if (Base && !Base->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes))
         {
             Base->Modify();
-            Base->bUsedWithInstancedStaticMeshes = true;
+            Base->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes, true);
             Base->PostEditChange();
             Base->MarkPackageDirty();
             MaterialPackages.AddUnique(Base->GetOutermost());

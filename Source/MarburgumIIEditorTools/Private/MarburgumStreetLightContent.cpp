@@ -78,8 +78,8 @@ namespace MarburgumStreetLightContent
             Material->MaterialDomain = MD_Surface;
             Material->BlendMode = BLEND_Opaque;
             Material->SetShadingModel(MSM_DefaultLit);
-            Material->bUsedWithInstancedStaticMeshes = true;
-            Material->bUsedWithStaticLighting = false;
+            Material->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes, true);
+            Material->SetUsageByFlag(MATUSAGE_StaticLighting, false);
             Dirty.AddUnique(Package);
             return Material;
         }
