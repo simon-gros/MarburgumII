@@ -285,6 +285,12 @@ private:
     void AnimateDoors(float DeltaSeconds);
     void PruneOccupantsAuthority();
     bool FindExitSpot(FName SeatId, const AMarburgumCharacter& Who, FVector& OutSpot) const;
+    /** Rolling faster than a walk: nobody boards (audit C-02). */
+    bool IsTooFastToBoard() const;
+    /** The driver's seat of a car the traffic pilot is driving belongs to the pilot. */
+    bool IsSeatHeldByTraffic(FName SeatId) const;
+    /** No world geometry between two points; people and cars do not count as walls. */
+    bool HasClearPath(const FVector& From, const FVector& To, const AActor* Who) const;
     bool IsInWater(const FVector& Point, float& OutSurfaceZ) const;
     int32 DoorForSeat(FName SeatId) const;
     void LogAuthority(const TCHAR* Event, const APlayerState* Who, FName SeatId, FName Reason) const;

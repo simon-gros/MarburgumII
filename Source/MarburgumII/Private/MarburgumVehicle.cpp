@@ -49,6 +49,13 @@ namespace
     /** How far above and below a door point the ground is looked for when someone steps out. */
     constexpr double ExitProbeUpCm = 150.0;
     constexpr double ExitProbeDownCm = 300.0;
+    /** Nobody climbs into a car rolling faster than a brisk walk (audit C-02); the original refused moving boarding too. */
+    constexpr double MaxBoardingSpeedMps = 1.5;
+    /** Ground steeper than this, or another car's roof, is no place to step out onto (audit C-14). */
+    constexpr double MinExitGroundNormalZ = 0.7;
+    /** Last-resort exit ring around a boxed-in car, in metres from its centre (audit C-04). */
+    constexpr double ExitRingRadiiM[] = { 1.5, 3.0 };
+    constexpr int32 ExitRingSpots = 8;
 
     static_assert(WheelCount == static_cast<int32>(EMarburgumVehiclePart::Bonnet));
 
@@ -934,13 +941,14 @@ FName AMarburgumVehicle::FindReachableSeat(const FVector& Location) const
         return NAME_None;
     }
     if (DamageEffects & WreckEffectFlag) return NAME_None;
+    if (IsTooFastToBoard()) return NAME_None;
     const double Range = Definition->EnterRange * Cm;
     FName Best = NAME_None;
     double BestDistance = TNumericLimits<double>::Max();
     for (int32 Index = 0; Index < Definition->SeatCount; ++Index)
     {
         const FName Seat(Definition->Seats[Index].Id);
-        if (GetOccupant(Seat))
+        if (GetOccupant(Seat) || IsSeatHeldByTraffic(Seat))
         {
             continue;
         }
@@ -995,14 +1003,24 @@ bool AMarburgumVehicle::TryEnterAuthority(AMarburgumCharacter& Who, FName SeatId
         {
             OutReason = TEXT("no_seat");
         }
-        else if (GetOccupant(SeatId))
+        else if (GetOccupant(SeatId) || IsSeatHeldByTraffic(SeatId))
         {
+            // A traffic car's wheel is the AI driver's until a designed carjack exists (audit C-02).
             OutReason = TEXT("seat_taken");
         }
         else if (FVector::Dist2D(Door, Who.GetActorLocation()) > Definition->EnterRange * Cm
             || FMath::Abs(Door.Z - Who.GetActorLocation().Z) > EnterHeightToleranceCm)
         {
             OutReason = TEXT("too_far");
+        }
+        else if (IsTooFastToBoard())
+        {
+            OutReason = TEXT("moving");
+        }
+        else if (!HasClearPath(Who.GetActorLocation(), FVector(Door.X, Door.Y, Who.GetActorLocation().Z), &Who))
+        {
+            // Distance alone let players board through walls and closed doors (audit C-01).
+            OutReason = TEXT("blocked");
         }
     }
     if (!OutReason.IsNone())
@@ -1131,6 +1149,19 @@ bool AMarburgumVehicle::FindExitSpot(FName SeatId, const AMarburgumCharacter& Wh
     const double Clear = (Definition->BodyLength * 0.5 + DoorStepOut) * Cm;
     Tries.Add(GetActorLocation() + GetActorForwardVector() * Clear);
     Tries.Add(GetActorLocation() - GetActorForwardVector() * Clear);
+    // Boxed in at every door: a ring around the car, nearest first, so nobody is trapped inside (audit C-04).
+    const FVector Centre = GetActorLocation();
+    const FVector Forward = GetActorForwardVector().GetSafeNormal2D();
+    for (const double RadiusM : ExitRingRadiiM)
+    {
+        const double Radius = (FMath::Max(Definition->BodyLength, Definition->BodyWidth) * 0.5 + RadiusM) * Cm;
+        for (int32 Index = 0; Index < ExitRingSpots; ++Index)
+        {
+            const double Degrees = 360.0 * Index / ExitRingSpots + 22.5;
+            Tries.Add(Centre + Forward.RotateAngleAxis(Degrees, FVector::UpVector) * Radius);
+        }
+    }
+    const FVector From = GetSeatLocation(SeatId);
 
     const float HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
     const FCollisionShape Shape = FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius(), HalfHeight);
@@ -1144,6 +1175,12 @@ bool AMarburgumVehicle::FindExitSpot(FName SeatId, const AMarburgumCharacter& Wh
         if (GetWorld()->LineTraceSingleByChannel(Ground, Door + FVector(0.0, 0.0, ExitProbeUpCm), Door - FVector(0.0, 0.0, ExitProbeDownCm),
                 ECC_Visibility, Params))
         {
+            // Not onto the neighbouring car's roof, a pedestrian, or a wall face (audit C-14).
+            const AActor* Under = Ground.GetActor();
+            if (Ground.ImpactNormal.Z < MinExitGroundNormalZ || Cast<AMarburgumVehicle>(Under) || Cast<APawn>(Under))
+            {
+                continue;
+            }
             Spot = Ground.ImpactPoint + FVector(0.0, 0.0, HalfHeight + 2.0);
         }
         else if (IsInWater(Door, Surface))
@@ -1154,13 +1191,46 @@ bool AMarburgumVehicle::FindExitSpot(FName SeatId, const AMarburgumCharacter& Wh
         {
             continue;
         }
-        if (!GetWorld()->OverlapBlockingTestByChannel(Spot, FQuat::Identity, ECC_Pawn, Shape, Params))
+        // The way out must not pass through a wall: from the seat to the spot, at the spot's height (audit C-01).
+        if (!GetWorld()->OverlapBlockingTestByChannel(Spot, FQuat::Identity, ECC_Pawn, Shape, Params)
+            && HasClearPath(FVector(From.X, From.Y, Spot.Z), Spot, &Who))
         {
             OutSpot = Spot;
             return true;
         }
     }
     return false;
+}
+
+bool AMarburgumVehicle::IsTooFastToBoard() const
+{
+    // The server reads the body itself, so a car sliding sideways or shunted this frame counts too; a client's
+    // prompt reads the replicated motion, which trails it by at most one update.
+    if (HasAuthority() && Body && Body->IsSimulatingPhysics())
+    {
+        return Body->GetPhysicsLinearVelocity().Size() > MaxBoardingSpeedMps * Cm;
+    }
+    return FMath::Abs(Motion.ForwardSpeed) > MaxBoardingSpeedMps;
+}
+
+bool AMarburgumVehicle::IsSeatHeldByTraffic(FName SeatId) const
+{
+    return bTrafficControlling && SeatId == GetDriverSeatId();
+}
+
+bool AMarburgumVehicle::HasClearPath(const FVector& From, const FVector& To, const AActor* Who) const
+{
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(MarburgumVehicleReach), false);
+    IgnoreRiders(*this, Params);
+    if (Who) Params.AddIgnoredActor(Who);
+    FHitResult Hit;
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, From, To, ECC_Pawn, Params))
+    {
+        return true;
+    }
+    // Other people and cars are not walls; only the world's static geometry closes the way.
+    const AActor* Blocker = Hit.GetActor();
+    return Cast<APawn>(Blocker) != nullptr || Cast<AMarburgumVehicle>(Blocker) != nullptr;
 }
 
 int32 AMarburgumVehicle::DoorForSeat(FName SeatId) const
