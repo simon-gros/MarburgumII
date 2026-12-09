@@ -98,6 +98,7 @@ namespace MarburgumCarLaneRoutes
             const FLane& Lane = Network.Lanes[Id];
             if (AMarburgumTrafficRoute* Route = SpawnRoute(World, Lane.Points, Lane.SpeedLimitMps, GroundZ))
             {
+                Route->Tags.Add(FName(*FString::Printf(TEXT("CarLane_%d"), Id)));
 #if WITH_EDITOR
                 Route->SetActorLabel(FString::Printf(TEXT("CarLane_%d"), Id));
 #endif
@@ -117,6 +118,7 @@ namespace MarburgumCarLaneRoutes
                 const double Limit = FMath::Min(Network.Lanes[Id].SpeedLimitMps, Network.Lanes[Connector.To].SpeedLimitMps);
                 AMarburgumTrafficRoute* Route = SpawnRoute(World, Connector.Points, Limit, GroundZ);
                 if (!Route) { continue; }
+                Route->Tags.Add(FName(*FString::Printf(TEXT("CarConnector_%d"), ConnectorId)));
 #if WITH_EDITOR
                 Route->SetActorLabel(FString::Printf(TEXT("CarConnector_%d"), ConnectorId));
 #endif

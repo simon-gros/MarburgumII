@@ -451,8 +451,19 @@ void AMarburgumVehicle::StepPhysicsAuthority(float DeltaSeconds)
         bPartsChanged = Damage::ApplyCrash(DamageState, DamageBody, Crash, Now, Random).bPartsChanged;
         ++Motion.ImpactCount;
         ImpactQuiet = ImpactQuietSeconds;
-        UE_LOG(LogMarburgumNet, Log, TEXT("%s role=server event=impact vehicle=%s count=%d speed_change=%.2f raw_change=%.2f"), LogPrefix,
-            *VehicleId.ToString(), Motion.ImpactCount, Unexplained.Size() / Cm, FVector::Distance(Velocity, LastVelocity) / Cm);
+        // Where, on what route, and how near the nearest other car was: enough to tell a kerb from a car (ADR-107).
+        double NearestCarCm = -1.0;
+        FString NearestCar = TEXT("none");
+        for (TActorIterator<AMarburgumVehicle> It(GetWorld()); It; ++It)
+        {
+            if (*It == this) { continue; }
+            const double D = FVector::Dist(It->GetActorLocation(), GetActorLocation());
+            if (NearestCarCm < 0.0 || D < NearestCarCm) { NearestCarCm = D; NearestCar = It->VehicleId.ToString(); }
+        }
+        UE_LOG(LogMarburgumNet, Log, TEXT("%s role=server event=impact vehicle=%s count=%d speed_change=%.2f raw_change=%.2f at=%s route=%s speed=%.2f nearest_car=%s nearest_car_m=%.1f"), LogPrefix,
+            *VehicleId.ToString(), Motion.ImpactCount, Unexplained.Size() / Cm, FVector::Distance(Velocity, LastVelocity) / Cm,
+            *GetActorLocation().ToCompactString(), TrafficRoute && TrafficRoute->Tags.Num() > 0 ? *TrafficRoute->Tags[0].ToString() : *GetNameSafe(TrafficRoute), FVector::DotProduct(LastVelocity, Transform.GetUnitAxis(EAxis::X)) / Cm,
+            *NearestCar, NearestCarCm / 100.0);
     }
     const bool bUpsideDown = Up.Z < -0.5 && Velocity.SizeSquared() < FMath::Square(Damage::FlippedMaxSpeedCmPerSecond);
     const Damage::FStep FireStep = Damage::Step(DamageState, DeltaSeconds, bUpsideDown, Random);
@@ -863,7 +874,9 @@ void AMarburgumVehicle::StepTrafficAuthority()
     // someone lying down) to above a tailgate or a truck bed (ADR-099, audit A-13). The route spline is authored
     // at road surface and each 4 m segment is swept with the box turned along it.
     constexpr double SweepMarginCm = 30.0;
-    constexpr double SweepBottomCm = 15.0;
+    // 25 cm clears a kerb (12-15 cm) beside a tight corner, which at 15 cm stopped cars for good in the first live
+    // traffic soak (ADR-107); a 30 cm box in the lane is still seen.
+    constexpr double SweepBottomCm = 25.0;
     constexpr double SweepTopCm = 150.0;
     const FCollisionShape Probe = FCollisionShape::MakeBox(
         FVector(20.0, Definition->BodyWidth * 50.0 + SweepMarginCm, (SweepTopCm - SweepBottomCm) * 0.5));

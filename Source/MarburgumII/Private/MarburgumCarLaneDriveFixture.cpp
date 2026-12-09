@@ -8,6 +8,7 @@
 #include "MarburgumTrafficRoute.h"
 #include "MarburgumTrafficSignal.h"
 #include "MarburgumVehicle.h"
+#include "MarburgumVehicleContract.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -138,7 +139,9 @@ void UMarburgumCarLaneDriveFixture::StartDrive()
     const TArray<FVector>& Start = Network.Lanes[Drive.Chain.From].Points;
     const FVector Heading = (Start[1] - Start[0]).GetSafeNormal2D();
     FVector At = Start[0] + Heading * 300.0;
-    At.Z = Ground(Start[0]) + 70.0;
+    // At the car's own ride height (ADR-107): put down lower, its springs throw it up and it lands tilted.
+    const MarburgumII::Vehicles::FVehicleDefinition* Donor = MarburgumII::Vehicles::FindDefinition(TEXT("city_hatchback_a"));
+    At.Z = Ground(Start[0]) + (Donor ? MarburgumII::Vehicles::RideHeightCm(*Donor) : 70.0) + 2.0;
     AMarburgumVehicle* Vehicle = World->SpawnActorDeferred<AMarburgumVehicle>(AMarburgumVehicle::StaticClass(),
         FTransform(Heading.Rotation(), At), nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
     Vehicle->ImportedTuningId = TEXT("vw_golf_ii");

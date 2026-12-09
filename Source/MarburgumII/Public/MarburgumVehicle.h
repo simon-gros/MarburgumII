@@ -199,6 +199,8 @@ public:
 
     /** Server: the traffic pilot is driving this car right now. */
     bool IsTrafficControlling() const { return bTrafficControlling; }
+    /** Server: when the pilot stopped to give way at a junction, or negative (ADR-106). */
+    double GetTrafficYieldSince() const { return TrafficYieldSince; }
 
     /** Server: the held intent, for evidence. */
     float GetThrottleAuthority() const { return Throttle; }

@@ -312,6 +312,8 @@ pub struct Lane {
     pub bridge: bool,
     pub enters: bool,
     pub leaves: bool,
+    /// Shorter than MIN_LANE_M and folded into the connectors through it (ADR-107): nothing drives it as a lane.
+    pub folded: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -323,6 +325,8 @@ pub struct Connector {
     pub turn: &'static str,
     pub pts: Vec<Pt>,
     pub min_radius: f64,
+    /// The junction nodes it passes: one, or more where it was folded through a short lane.
+    pub nodes: Vec<i64>,
     /// Connectors through the same junction whose path crosses this one's or joins the same lane.
     pub conflicts: Vec<usize>,
     /// Those of them this one gives way to (ADR-106).
@@ -577,6 +581,7 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
                     from_node,
                     to_node,
                     ways: s.ways.clone(),
+                    folded: false,
                     enters: boundary(at[&from_node]),
                     leaves: boundary(at[&to_node]),
                     pts,
@@ -658,7 +663,7 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
                     let (a, b) = (&net.lanes[in_lanes[i]], &net.lanes[out_lanes[j]]);
                     let (pts, min_radius) = bezier(*a.pts.last().unwrap(), heading_end(a), b.pts[0], heading_start(b));
                     let id = net.connectors.len();
-                    net.connectors.push(Connector { id, node, from: a.id, to: b.id, turn, pts, min_radius, conflicts: Vec::new(), yields_to: Vec::new() });
+                    net.connectors.push(Connector { id, node, from: a.id, to: b.id, turn, pts, min_radius, nodes: vec![node], conflicts: Vec::new(), yields_to: Vec::new() });
                 }
             }
         }
@@ -719,8 +724,13 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
             }
         }
     }
-    // ---- Right of way (ADR-106, audit A-02) ----
-    // Two connectors through one junction conflict when their paths cross or they join the same lane. Who gives way:
+    // ---- Short lanes (ADR-107) ----
+    // The pilot joins only routes MIN_LANE_M or longer. A shorter lane (between two junction nodes a few metres apart:
+    // a dual carriageway's gap, an offset junction) would end every way through it, so it is folded: each connector
+    // into it and each out of it become one connector past it, and a light that stopped it stops the lanes before it.
+    fold_short_lanes(&mut net);
+
+    // ---- Right of way (ADR-106, audit A-02) ----    // Two connectors through one junction conflict when their paths cross or they join the same lane. Who gives way:
     // at a light the phases keep them apart, and within one phase a left turn yields; elsewhere a give-way or stop
     // sign on the approach yields, then the lesser road, then between equal roads the one with the other on its right
     // (the right-hand rule), and a left turn yields to oncoming traffic.
@@ -772,12 +782,23 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
     };
     let mut at_node: HashMap<i64, Vec<usize>> = HashMap::new();
     for c in &net.connectors {
-        at_node.entry(c.node).or_default().push(c.id);
+        for &node in &c.nodes {
+            at_node.entry(node).or_default().push(c.id);
+        }
     }
     let mut pairs: Vec<(usize, usize, bool)> = Vec::new();
-    for (&node, list) in &at_node {
+    // Each pair once, at the first junction (in node order) both pass: a connector folded through a short lane passes
+    // two or more, and judging the pair at each could make each give way to the other.
+    let mut judged: HashSet<(usize, usize)> = HashSet::new();
+    let mut junction_nodes: Vec<i64> = at_node.keys().copied().collect();
+    junction_nodes.sort_unstable();
+    for node in junction_nodes {
+        let list = &at_node[&node];
         for (i, &a) in list.iter().enumerate() {
             for &b in &list[i + 1..] {
+                if a == b || !judged.insert((a.min(b), a.max(b))) {
+                    continue;
+                }
                 let (ca, cb) = (&net.connectors[a], &net.connectors[b]);
                 if ca.from == cb.from || !(ca.to == cb.to || crosses(&ca.pts, &cb.pts)) {
                     continue;
@@ -835,6 +856,98 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
     net
 }
 
+/// The pilot joins only routes this long (AMarburgumTrafficRoute::CanJoin).
+pub const MIN_LANE_M: f64 = 4.0;
+
+/// Smallest radius through a polyline's corners, by the circle through each point and its neighbours 1 m or more away.
+fn polyline_min_radius(pts: &[Pt]) -> f64 {
+    let mut best = f64::INFINITY;
+    for i in 0..pts.len() {
+        let Some(a) = (0..i).rev().find(|&k| dist(pts[k], pts[i]) >= 1.0) else { continue };
+        let Some(c) = (i + 1..pts.len()).find(|&k| dist(pts[k], pts[i]) >= 1.0) else { continue };
+        let (pa, pb, pc) = (pts[a], pts[i], pts[c]);
+        let cross = (pb[0] - pa[0]) * (pc[1] - pa[1]) - (pb[1] - pa[1]) * (pc[0] - pa[0]);
+        if cross.abs() > 1e-9 {
+            best = best.min(dist(pa, pb) * dist(pb, pc) * dist(pc, pa) / (2.0 * cross.abs()));
+        }
+    }
+    best
+}
+
+/// A lane's tightest radius for the file, metres to the centimetre; -1 for a straight lane.
+fn lane_radius_m(pts: &[Pt]) -> f64 {
+    let r = polyline_min_radius(pts);
+    if r.is_finite() { (r * 100.0).round() / 100.0 } else { -1.0 }
+}
+
+/// Folds every lane shorter than MIN_LANE_M into the connectors through it. Returns how many were folded.
+pub fn fold_short_lanes(net: &mut Network) -> usize {
+    let mut folded = 0;
+    loop {
+        let alive: Vec<bool> = net.connectors.iter().map(|c| c.from != usize::MAX).collect();
+        let short = net.lanes.iter().position(|l| {
+            !l.folded && !l.enters && !l.leaves && length(&l.pts) < MIN_LANE_M
+                && net.connectors.iter().zip(&alive).any(|(c, a)| *a && c.to == l.id)
+                && net.connectors.iter().zip(&alive).any(|(c, a)| *a && c.from == l.id)
+        });
+        let Some(s) = short else { break };
+        let ins: Vec<usize> = (0..net.connectors.len()).filter(|&i| alive[i] && net.connectors[i].to == s).collect();
+        let outs: Vec<usize> = (0..net.connectors.len()).filter(|&i| alive[i] && net.connectors[i].from == s).collect();
+        let lane_pts = net.lanes[s].pts.clone();
+        for &a in &ins {
+            for &b in &outs {
+                let (ca, cb) = (&net.connectors[a], &net.connectors[b]);
+                let (from, to) = (&net.lanes[ca.from], &net.lanes[cb.to]);
+                let heading_in = unit(sub(from.pts[from.pts.len() - 1], from.pts[from.pts.len() - 2]));
+                let heading_out = unit(sub(to.pts[1], to.pts[0]));
+                let angle = turn_deg(heading_in, heading_out);
+                if angle.abs() > MAX_TURN_DEG || ca.from == cb.to {
+                    continue;
+                }
+                let mut pts = ca.pts.clone();
+                pts.extend(lane_pts.iter().skip(1));
+                pts.extend(cb.pts.iter().skip(1));
+                let min_radius = ca.min_radius.min(cb.min_radius).min(polyline_min_radius(&pts));
+                // In order, revisits kept (a chain of short lanes can come back round to a node), repeats dropped.
+                let mut nodes = ca.nodes.clone();
+                for n in &cb.nodes {
+                    if nodes.last() != Some(n) {
+                        nodes.push(*n);
+                    }
+                }
+                let turn = if angle.abs() <= STRAIGHT_DEG { "straight" } else if angle < 0.0 { "left" } else { "right" };
+                let id = net.connectors.len();
+                net.connectors.push(Connector {
+                    id, node: ca.node, from: ca.from, to: cb.to, turn, pts, min_radius, nodes, conflicts: Vec::new(), yields_to: Vec::new(),
+                });
+            }
+        }
+        // A light that stopped the short lane stops the lanes before it, at their ends.
+        let before: Vec<usize> = ins.iter().map(|&a| net.connectors[a].from).collect();
+        for sig in &mut net.signals {
+            if let Some(k) = sig.stops.iter().position(|st| st.0 == s) {
+                let phase = sig.stops[k].1;
+                sig.stops.remove(k);
+                for &l in &before {
+                    if !sig.stops.iter().any(|st| st.0 == l) {
+                        sig.stops.push((l, phase, length(&net.lanes[l].pts)));
+                    }
+                }
+            }
+        }
+        for &c in ins.iter().chain(&outs) {
+            net.connectors[c].from = usize::MAX; // dead
+        }
+        net.lanes[s].folded = true;
+        folded += 1;
+    }
+    // Drop the dead connectors and number the rest again.
+    net.connectors.retain(|c| c.from != usize::MAX);
+    for (i, c) in net.connectors.iter_mut().enumerate() {
+        c.id = i;
+    }
+    folded
+}
 /// Lanes with no way on (not leaving the map) and the share of lane length in the largest strongly connected part.
 pub struct Checks {
     /// Lanes in the largest strongly connected part: where traffic can drive on and on.
@@ -856,8 +969,8 @@ pub fn check(net: &Network) -> Checks {
         next[c.from].push(c.to);
         has_in[c.to] = true;
     }
-    let dead_ends = (0..n).filter(|&i| next[i].is_empty() && !net.lanes[i].leaves).collect();
-    let unreachable = (0..n).filter(|&i| !has_in[i] && !net.lanes[i].enters).collect();
+    let dead_ends = (0..n).filter(|&i| next[i].is_empty() && !net.lanes[i].leaves && !net.lanes[i].folded).collect();
+    let unreachable = (0..n).filter(|&i| !has_in[i] && !net.lanes[i].enters && !net.lanes[i].folded).collect();
     // Tarjan, iteratively.
     let mut index = vec![usize::MAX; n];
     let mut low = vec![0usize; n];
@@ -991,9 +1104,10 @@ pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, top: Optio
                 "id": l.id, "from_node": l.from_node, "to_node": l.to_node, "ways": l.ways,
                 "index": l.index, "of": l.of, "width_m": (l.width * 100.0).round() / 100.0,
                 "speed_kmh": l.speed_kmh, "highway": l.highway, "bridge": l.bridge,
-                "enters": l.enters, "leaves": l.leaves, "main_network": checks.main[l.id], "drivable": checks.drivable[l.id],
+                "enters": l.enters, "leaves": l.leaves, "folded": l.folded, "main_network": checks.main[l.id], "drivable": checks.drivable[l.id],
                 "paved_share": paved.map(|p| (p[l.id] * 1000.0).round() / 1000.0),
                 "length_m": (length(&l.pts) * 100.0).round() / 100.0,
+                "min_radius_m": lane_radius_m(&l.pts),
                 "points": l.pts.iter().map(|p| point(*p)).collect::<Vec<_>>(),
                 "next": next[l.id],
             })
@@ -1006,7 +1120,7 @@ pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, top: Optio
             json!({
                 "id": c.id, "node": c.node, "from": c.from, "to": c.to, "turn": c.turn,
                 "min_radius_m": if c.min_radius.is_finite() { (c.min_radius * 100.0).round() / 100.0 } else { -1.0 },
-                "conflicts": c.conflicts, "yields_to": c.yields_to,
+                "nodes": c.nodes, "conflicts": c.conflicts, "yields_to": c.yields_to,
                 "points": c.pts.iter().map(|p| point(*p)).collect::<Vec<_>>(),
             })
         })
@@ -1290,7 +1404,41 @@ mod tests {
     }
 
     #[test]
-    fn checks_find_dead_ends_and_the_connected_part() {        // A cul-de-sac off a through road that leaves the map both ways.
+    fn a_lane_too_short_to_join_is_folded_into_the_connectors_through_it() {
+        // Two cross streets 6 m apart on one main road: the piece between them is shorter than MIN_LANE_M once trimmed.
+        let r = [("highway", "residential")];
+        let n = osm(
+            vec![
+                way(1, &[(10, [-100.0, 0.0]), (0, [0.0, 0.0]), (1, [6.0, 0.0]), (11, [100.0, 0.0])], &r),
+                way(2, &[(20, [0.0, -100.0]), (0, [0.0, 0.0]), (21, [0.0, 100.0])], &r),
+                way(3, &[(30, [6.0, -100.0]), (1, [6.0, 0.0]), (31, [6.0, 100.0])], &r),
+            ],
+            Vec::new(),
+        );
+        // The arms reach the square's edge, so they lead in and out rather than being cul-de-sacs.
+        let net = build(&n, &[], 110.0);
+        let folded: Vec<&Lane> = net.lanes.iter().filter(|l| l.folded).collect();
+        assert_eq!(folded.len(), 2, "the short piece, both ways");
+        assert!(net.connectors.iter().all(|c| !net.lanes[c.from].folded && !net.lanes[c.to].folded));
+        // Eastbound from the west straight through both junctions to the east arm, as one connector.
+        let through = net.connectors.iter().find(|c| net.lanes[c.from].from_node == 10 && net.lanes[c.to].to_node == 11).unwrap();
+        assert_eq!(through.nodes, vec![0, 1]);
+        assert_eq!(through.turn, "straight");
+        let c = check(&net);
+        assert!(c.dead_ends.is_empty() && c.unreachable.is_empty(), "{:?} {:?}", c.dead_ends, c.unreachable);
+        assert!(net.connectors.iter().enumerate().all(|(i, c)| c.id == i));
+        // Every connector starts where its lane ends and ends where the next begins, and no two give way to each other.
+        for c in &net.connectors {
+            assert_eq!(net.lanes[c.from].to_node, c.node);
+            assert_eq!(Some(&net.lanes[c.to].from_node), c.nodes.last());
+            for &o in &c.yields_to {
+                assert!(!net.connectors[o].yields_to.contains(&c.id), "{} and {} yield to each other", c.id, o);
+            }
+        }
+    }
+    #[test]
+    fn checks_find_dead_ends_and_the_connected_part() {
+        // A cul-de-sac off a through road that leaves the map both ways.
         let n = osm(
             vec![
                 way(1, &[(1, [-990.0, 0.0]), (0, [0.0, 0.0]), (2, [990.0, 0.0])], &[("highway", "residential")]),

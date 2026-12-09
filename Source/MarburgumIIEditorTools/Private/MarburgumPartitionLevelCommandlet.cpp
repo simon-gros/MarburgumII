@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "FileHelpers.h"
 #include "HAL/FileManager.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "MarburgumCarLaneRoutes.h"
 #include "MarburgumCarLanes.h"
@@ -246,7 +247,7 @@ namespace MarburgumPartitionLevel
         }
         TArray<TOptional<double>> PointGround;
         TArray<TSharedPtr<FJsonValue>> Flagged;
-        int32 Passed = 0, Missing = 0, Steps = 0, Grades = 0, Crosses = 0;
+        int32 Passed = 0, Missing = 0, Steps = 0, Grades = 0, Crosses = 0, Obstacles = 0;
         double ScreenedKm = 0.0, PassedKm = 0.0;
         for (const FLane& Lane : Network.Lanes)
         {
@@ -283,6 +284,27 @@ namespace MarburgumPartitionLevel
 
             int32 NoGround = 0;
             double MaxStep = 0.0, MaxGrade = 0.0, MaxCross = 0.0;
+            // Something standing in the lane (ADR-107): a car's body (1.7 m and 10 cm each side) from 25 cm (over a kerb)
+            // to 150 cm above the ground, centred on the lane. The lane's full width would catch the kerb beside it.
+            FString Obstacle;
+            const FCollisionShape Body = FCollisionShape::MakeBox(FVector(20.0, 95.0, 62.5));
+            FCollisionQueryParams SweepParams(SCENE_QUERY_STAT(MarburgumCarLaneObstacle), false);
+            const FCollisionObjectQueryParams Things(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic)
+                | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Vehicle));
+            for (int32 K = 1; K < Samples.Num() && Obstacle.IsEmpty(); ++K)
+            {
+                if (!Ground[K] || !Ground[K - 1]) { continue; }
+                const FVector A(Samples[K - 1].X, Samples[K - 1].Y, *Ground[K - 1] + 87.5);
+                const FVector B(Samples[K].X, Samples[K].Y, *Ground[K] + 87.5);
+                FHitResult Hit;
+                if (World.SweepSingleByObjectType(Hit, A, B, (B - A).GetSafeNormal2D().Rotation().Quaternion(), Things, Body, SweepParams)
+                    && Hit.ImpactNormal.Z < 0.7)
+                {
+                    const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Hit.GetComponent());
+                    Obstacle = FString::Printf(TEXT("%s (%s) at %.0f m"), *GetNameSafe(Hit.GetActor()),
+                        Mesh && Mesh->GetStaticMesh() ? *Mesh->GetStaticMesh()->GetName() : *GetNameSafe(Hit.GetComponent()), K * ScreenSampleCm / 100.0);
+                }
+            }
             for (int32 K = 0; K < Samples.Num(); ++K)
             {
                 if (!Ground[K]) { ++NoGround; continue; }
@@ -316,6 +338,7 @@ namespace MarburgumPartitionLevel
             if (MaxStep > ScreenStepCm) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("step"))); ++Steps; }
             if (MaxGrade > ScreenGrade) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("grade"))); ++Grades; }
             if (MaxCross > ScreenCrossSlope) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("cross_slope"))); ++Crosses; }
+            if (!Obstacle.IsEmpty()) { Reasons.Add(MakeShared<FJsonValueString>(TEXT("obstacle"))); ++Obstacles; }
             if (Reasons.IsEmpty())
             {
                 ++Passed;
@@ -330,6 +353,7 @@ namespace MarburgumPartitionLevel
             Row->SetNumberField(TEXT("max_grade"), FMath::RoundToDouble(MaxGrade * 1000.0) / 1000.0);
             Row->SetNumberField(TEXT("max_cross_slope"), FMath::RoundToDouble(MaxCross * 1000.0) / 1000.0);
             Row->SetBoolField(TEXT("bridge"), bBridge);
+            if (!Obstacle.IsEmpty()) { Row->SetStringField(TEXT("obstacle"), Obstacle); }
             Flagged.Add(MakeShared<FJsonValueObject>(Row));
         }
         // Connectors: each point on the surface nearest the straight line between the grounded ends of its two lanes.
@@ -356,7 +380,44 @@ namespace MarburgumPartitionLevel
                 PointGround.Add(Best);
             }
         }
-        const FString GroundPath = FPaths::Combine(FPaths::ProjectContentDir(), MarburgumII::GroundFile::PathFor(LanesFile));
+        // Connectors (ADR-107): the same car-body sweep through each, between its grounded points. One with something in
+        // it (a bollard on a corner, an island's kerb) is listed, and traffic keeps off it.
+        TArray<TSharedPtr<FJsonValue>> FlaggedConnectors;
+        {
+            const FCollisionShape Body = FCollisionShape::MakeBox(FVector(20.0, 95.0, 62.5));
+            FCollisionQueryParams SweepParams(SCENE_QUERY_STAT(MarburgumCarConnectorObstacle), false);
+            const FCollisionObjectQueryParams Things(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic)
+                | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Vehicle));
+            int32 Item = LanePoint;
+            for (const FConnector& C : Network.Connectors)
+            {
+                FString Obstacle;
+                for (int32 K = 1; K < C.Points.Num() && Obstacle.IsEmpty(); ++K)
+                {
+                    const TOptional<double> ZA = PointGround[Item + K - 1], ZB = PointGround[Item + K];
+                    if (!ZA || !ZB) { continue; }
+                    const FVector A(C.Points[K - 1].X, C.Points[K - 1].Y, *ZA + 87.5);
+                    const FVector B(C.Points[K].X, C.Points[K].Y, *ZB + 87.5);
+                    if (FVector::Dist2D(A, B) < 1.0) { continue; }
+                    FHitResult Hit;
+                    if (World.SweepSingleByObjectType(Hit, A, B, (B - A).GetSafeNormal2D().Rotation().Quaternion(), Things, Body, SweepParams)
+                        && Hit.ImpactNormal.Z < 0.7)
+                    {
+                        const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Hit.GetComponent());
+                        Obstacle = FString::Printf(TEXT("%s (%s)"), *GetNameSafe(Hit.GetActor()),
+                            Mesh && Mesh->GetStaticMesh() ? *Mesh->GetStaticMesh()->GetName() : *GetNameSafe(Hit.GetComponent()));
+                    }
+                }
+                if (!Obstacle.IsEmpty())
+                {
+                    auto Row = MakeShared<FJsonObject>();
+                    Row->SetNumberField(TEXT("connector"), C.Id);
+                    Row->SetStringField(TEXT("obstacle"), Obstacle);
+                    FlaggedConnectors.Add(MakeShared<FJsonValueObject>(Row));
+                }
+                Item += C.Points.Num();
+            }
+        }        const FString GroundPath = FPaths::Combine(FPaths::ProjectContentDir(), MarburgumII::GroundFile::PathFor(LanesFile));
         if (!FFileHelper::SaveStringToFile(MarburgumII::GroundFile::Write(MarburgumII::GroundFile::Fingerprint(Text), PointGround), *GroundPath,
                 FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
         {
@@ -385,8 +446,11 @@ namespace MarburgumPartitionLevel
         Summary->SetNumberField(TEXT("step"), Steps);
         Summary->SetNumberField(TEXT("grade"), Grades);
         Summary->SetNumberField(TEXT("cross_slope"), Crosses);
+        Summary->SetNumberField(TEXT("obstacle"), Obstacles);
         Root->SetObjectField(TEXT("summary"), Summary);
         Root->SetArrayField(TEXT("flagged"), Flagged);
+        Root->SetArrayField(TEXT("flagged_connectors"), FlaggedConnectors);
+        Summary->SetNumberField(TEXT("connectors_flagged"), FlaggedConnectors.Num());
         FString Json;
         FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
         const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Marburgum/Traffic/lent_car_lanes_screen.json"));
@@ -395,8 +459,8 @@ namespace MarburgumPartitionLevel
             UE_LOG(LogMarburgumPartitionLevel, Error, TEXT("MB2PARTITION could not write %s"), *Path);
             return false;
         }
-        UE_LOG(LogMarburgumPartitionLevel, Display, TEXT("MB2PARTITION car_lane_screen lanes=%d passed=%d passed_km_share=%.3f no_ground=%d step=%d grade=%d cross_slope=%d file=%s"),
-            Network.Lanes.Num(), Passed, ScreenedKm > 0 ? PassedKm / ScreenedKm : 0.0, Missing, Steps, Grades, Crosses, *Path);
+        UE_LOG(LogMarburgumPartitionLevel, Display, TEXT("MB2PARTITION car_lane_screen lanes=%d passed=%d passed_km_share=%.3f no_ground=%d step=%d grade=%d cross_slope=%d obstacle=%d connectors_flagged=%d of %d file=%s"),
+            Network.Lanes.Num(), Passed, ScreenedKm > 0 ? PassedKm / ScreenedKm : 0.0, Missing, Steps, Grades, Crosses, Obstacles, FlaggedConnectors.Num(), Network.Connectors.Num(), *Path);
         return true;
     }
     // The street lamps', the plants' and the street furniture's ground. Returns the process exit code.

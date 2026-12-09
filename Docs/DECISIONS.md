@@ -1669,3 +1669,43 @@ The ADR-099 code was written by a parallel session that stopped before committin
   The five in-level drives still pass (`Saved/CarLaneDrive/20261209T004330Z`).
 
 **Not covered.** `traffic_signals:direction`, `priority_road` tags and turn restrictions (absent from the extract). Pedestrians at junctions. Gap acceptance is a fixed 4.5 s whatever the other car's speed or the turn. Queues longer than one car per approach, and the in-level fixture with more than one car. Live traffic stays off.
+
+## ADR-107 - Live traffic round the players, opt-in with -MB2LiveTraffic, and what the first soaks fixed (accepted 2026-12-09)
+
+**Problem.** The 2026-12-07 traffic audit (A-08) found no traffic population: nothing spawned, removed or budgeted cars. The lane network of ADR-101 to ADR-106 was driven one or two cars at a time.
+
+**Decision.**
+
+- **`UMarburgumTrafficPopulation`** (server, only with `-MB2LiveTraffic`; live traffic stays off by default until it has been played). It builds routes once for the lanes traffic may use, with their comfortable connectors and lights:
+  - lanes that are spawnable, at least 8 m in radius, and not left without a way on (pruned until stable)
+  - comfortable connectors: at least 5 m radius, 4 m long, and nothing standing in them
+- **Budget:** `MarburgumTrafficDensity`'s, 16 cars per player times the density of the zone they stand in at that hour and day, capped at 80.
+- **Spawning:** up to the budget's six attempts a second. A car goes on a lane 120-250 m from some player and at least 120 m from every player, out of every player's sight, with no car within 15 m, at its own ride height. It is a random catalogue car and driver profile.
+- **Going home:** a car nobody can see goes when it is 300 m from every player, has stood still for 30 s, has given up its route (ADR-100), or is one too many (the furthest first).
+- **Soak:** `-MB2LiveTrafficViewer=x,y;...` adds stand-in players for a server-only soak; `scripts/traffic-soak-windows.ps1` judges it.
+
+**What the soaks found and fixed**, in order:
+
+- **A car put down 70 cm up hit the road as a crash 1.5-2 s later:** 463 impacts on 182 of 195 cars. Catalogue cars ride at different heights, and below its ride height a car's springs throw it up. Cars now spawn at their ride height (and the ADR-105 fixture's Golf too, whose tilt fell from up to 21 to under 6 degrees).
+- **Short lanes broke the network.** 219 lanes under 4 m (between junction nodes a few metres apart) are shorter than the pilot joins, and pruning dead ends behind them took half the usable lanes (607 of 1,205). `lent-ground` now folds each such lane into the connectors through it: one connector past it, the junction nodes it passes, signal stops moved to the lanes before it. 241 lanes are folded.
+  - Right of way judges each pair of connectors once, at their first shared junction.
+  - A connector's node list keeps revisits (a chain of short lanes can come back round to a node).
+  - A light on a chain of stubs stops the last full lane, up to about 40 m before it.
+- **The screen looks for things standing in a lane or connector**, sweeping a car body from 25 to 150 cm above the ground:
+  - It found a placed car standing in the Lent riverside lane where every car queued for good.
+  - 83 lanes and 51 connectors fail it.
+  - The first sweep was the whole lane wide and caught kerbs; it is now the car's width plus 10 cm.
+- **The pilot's sweep starts 25 cm above the road**, not 15 cm, so a kerb beside a tight corner no longer stops a car for good. A 30 cm box is still seen (`Marburgum.Vehicles.TrafficSweep`).
+- **Lanes tighter than 8 m radius carry no traffic.** The pilot aims 4-10 m ahead and cut a 5.7 m slip lane onto its kerb: the remaining impacts were all there. Shortening the aim on bends removed that impact but broke 17 hand-overs between routes, so it was reverted.
+- **Spawn candidates come from lanes in the ring round the player.** A lane picked anywhere in the square almost never was in it.
+
+**Evidence.** All 81 `Marburgum.*` tests pass (`Saved/Logs/all-marburgum-adr107.log`). `cargo test` in `tools/lent-ground` passes (68 tests). The five in-level drives pass with tilt at most 5.8 degrees. Two 300 s soaks at 10:00 UTC on a Thursday in June, each with three stand-ins, pass, with no car ever standing still 60 s:
+
+| Soak | Spawned | Mean fill | Moving | Impacts | Nearest spawn |
+|---|---|---|---|---|---|
+| Old town (`Saved/TrafficSoak/20261209T154128Z`) | 213 | 97 % of 32 | 75 % | 0 | 181 m |
+| South bank (`20261209T154754Z`) | 35 | 100 % of 18 | 74 % | 0 | 120 m |
+
+The final network has 1,146 spawnable lanes, of which 859 carry traffic after pruning, with 2,128 routes and 83 lights.
+
+**Not covered.** Real players and clients (replication cost, what a client sees of cars spawning and going). Night, weekend and weather budgets in a soak. Runs longer than 5 minutes, and the audit's 30-minute soak. A packaged server. Server frame cost. The stand-ins' sight is from 1.65 m with no view cone. About a third of what goes home is stuck cars, removed after 30 s unseen; their causes (a lane's end, a wait at a junction) are logged but not all removed. The lanes cut by the 8 m rule (48) are lost to traffic until the pilot follows tight bends.

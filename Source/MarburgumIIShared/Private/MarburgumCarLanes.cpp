@@ -90,6 +90,8 @@ namespace MarburgumII::CarLanes
             Row->TryGetBoolField(TEXT("leaves"), Lane.bLeaves);
             Row->TryGetBoolField(TEXT("main_network"), Lane.bMainNetwork);
             Row->TryGetBoolField(TEXT("drivable"), Lane.bDrivable);
+            Row->TryGetBoolField(TEXT("folded"), Lane.bFolded);
+            Row->TryGetNumberField(TEXT("min_radius_m"), Lane.MinRadiusM);
             double Paved = -1.0;
             if (Row->TryGetNumberField(TEXT("paved_share"), Paved)) { Lane.PavedShare = static_cast<float>(Paved); }
             const TArray<TSharedPtr<FJsonValue>>* Next = nullptr;
@@ -119,6 +121,9 @@ namespace MarburgumII::CarLanes
             Row->TryGetStringField(TEXT("turn"), Turn);
             Connector.Turn = Turn == TEXT("left") ? ETurn::Left : Turn == TEXT("right") ? ETurn::Right : ETurn::Straight;
             Connector.LengthM = PolylineLengthM(Connector.Points);
+            const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
+            if (Row->TryGetArrayField(TEXT("nodes"), Nodes)) { for (const TSharedPtr<FJsonValue>& N : *Nodes) { Connector.Nodes.Add(static_cast<int64>(N->AsNumber())); } }
+            if (Connector.Nodes.IsEmpty()) { Connector.Nodes.Add(Connector.Node); }
             for (const TCHAR* Field : { TEXT("conflicts"), TEXT("yields_to") })
             {
                 const TArray<TSharedPtr<FJsonValue>>* Ids = nullptr;
@@ -187,7 +192,7 @@ namespace MarburgumII::CarLanes
             Leaving[C.From].Add(I);
             const FLane& From = Network.Lanes[C.From];
             const FLane& To = Network.Lanes[C.To];
-            if (From.ToNode != C.Node || To.FromNode != C.Node)
+            if (From.ToNode != C.Node || To.FromNode != C.Nodes.Last() || From.bFolded || To.bFolded)
             {
                 Out.Add(FString::Printf(TEXT("connector %d at node %lld joins lanes that do not meet there"), I, C.Node));
             }
@@ -220,8 +225,11 @@ namespace MarburgumII::CarLanes
         {
             for (const FStop& Stop : Signal.Stops)
             {
+                // At the light or its junction, or (moved off folded short lanes) ending within 60 m of the light: a light on a
+                // chain of several stubs stops the last full lane before them, up to about 40 m short of it in Lent.
                 if (!Network.Lanes.IsValidIndex(Stop.Lane)
-                    || (Network.Lanes[Stop.Lane].ToNode != Signal.Node && Network.Lanes[Stop.Lane].ToNode != Signal.Junction))
+                    || (Network.Lanes[Stop.Lane].ToNode != Signal.Node && Network.Lanes[Stop.Lane].ToNode != Signal.Junction
+                        && FVector::Dist2D(Network.Lanes[Stop.Lane].Points.Last(), Signal.At) > 6000.0))
                 {
                     Out.Add(FString::Printf(TEXT("signal at node %lld stops lane %d, which does not end there"), Signal.Node, Stop.Lane));
                 }
@@ -268,6 +276,19 @@ namespace MarburgumII::CarLanes
                 Network.Lanes[static_cast<int32>(Lane)].bScreenFailed = true;
             }
         }
+        const TArray<TSharedPtr<FJsonValue>>* Connectors = nullptr;
+        if (Root->TryGetArrayField(TEXT("flagged_connectors"), Connectors))
+        {
+            for (const TSharedPtr<FJsonValue>& Value : *Connectors)
+            {
+                const TSharedPtr<FJsonObject> Row = Value.IsValid() ? Value->AsObject() : nullptr;
+                double Id = -1.0;
+                if (Row.IsValid() && Row->TryGetNumberField(TEXT("connector"), Id) && Network.Connectors.IsValidIndex(static_cast<int32>(Id)))
+                {
+                    Network.Connectors[static_cast<int32>(Id)].bScreenFailed = true;
+                }
+            }
+        }
         return true;
     }
 
@@ -296,12 +317,13 @@ namespace MarburgumII::CarLanes
     bool IsComfortable(const FConnector& Connector)
     {
         // A straight connector has no curvature at all (radius -1 in the file).
-        return Connector.LengthM >= MinRouteLengthM && (Connector.MinRadiusM < 0.0 || Connector.MinRadiusM >= ComfortableRadiusM);
+        return !Connector.bScreenFailed && Connector.LengthM >= MinRouteLengthM && (Connector.MinRadiusM < 0.0 || Connector.MinRadiusM >= ComfortableRadiusM);
     }
 
     bool IsSpawnable(const FLane& Lane)
     {
-        return Lane.bDrivable && Lane.bMainNetwork && !Lane.bScreenFailed && Lane.LengthM >= MinRouteLengthM
+        return Lane.bDrivable && Lane.bMainNetwork && !Lane.bScreenFailed && !Lane.bFolded && Lane.LengthM >= MinRouteLengthM
+            && (Lane.MinRadiusM < 0.0 || Lane.MinRadiusM >= ComfortableLaneRadiusM)
             && (Lane.PavedShare < 0.0f || Lane.PavedShare >= OnPavingShare);
     }
 }

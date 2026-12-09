@@ -1,7 +1,7 @@
 {
 	"format": "marburgumii.car_lanes_screen",
 	"version": 1,
-	"lanes_fingerprint": "2108fcf265928dbc1c66288ce047707a11e9ca02",
+	"lanes_fingerprint": "1cb6527721020511882e27bacfa47889db021bbc",
 	"rules":
 	{
 		"step_cm": 12,
@@ -12,12 +12,14 @@
 	"summary":
 	{
 		"lanes": 2012,
-		"passed": 1820,
-		"passed_km_share": 0.86099999999999999,
+		"passed": 1794,
+		"passed_km_share": 0.84399999999999997,
 		"no_ground": 94,
 		"step": 109,
 		"grade": 114,
-		"cross_slope": 72
+		"cross_slope": 72,
+		"obstacle": 83,
+		"connectors_flagged": 51
 	},
 	"flagged": [
 		{
@@ -48,13 +50,27 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 6,
 			"max_step_cm": 15.199999999999999,
 			"max_grade": 0.20300000000000001,
 			"max_cross_slope": 0.14899999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4806 (SM_LentPaved_25_39) at 103 m"
+		},
+		{
+			"lane": 65,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2.7000000000000002,
+			"max_grade": 0.017999999999999999,
+			"max_cross_slope": 0.0060000000000000001,
+			"bridge": true,
+			"obstacle": "StaticMeshActor_5212 (SM_LentPaved_37_18) at 69 m"
 		},
 		{
 			"lane": 71,
@@ -66,6 +82,18 @@
 			"max_grade": 0,
 			"max_cross_slope": 0,
 			"bridge": false
+		},
+		{
+			"lane": 72,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0,
+			"max_grade": 0.056000000000000001,
+			"max_cross_slope": 0.050999999999999997,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4159 (SM_LentPaved_8_39) at 1 m"
 		},
 		{
 			"lane": 73,
@@ -129,26 +157,30 @@
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 649.60000000000002,
 			"max_grade": 5.9779999999999998,
 			"max_cross_slope": 0.875,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "StaticMeshActor_4789 (SM_LentPaved_25_17) at 7 m"
 		},
 		{
 			"lane": 125,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 664.10000000000002,
 			"max_grade": 7.0069999999999997,
 			"max_cross_slope": 0.63300000000000001,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "StaticMeshActor_4789 (SM_LentPaved_25_17) at 7 m"
 		},
 		{
 			"lane": 138,
@@ -189,24 +221,28 @@
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 113.7,
 			"max_grade": 1.502,
 			"max_cross_slope": 0.14199999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5215 (SM_LentPaved_37_22) at 2 m"
 		},
 		{
 			"lane": 179,
 			"reasons": [
-				"no_ground"
+				"no_ground",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 5.2999999999999998,
 			"max_grade": 0.066000000000000003,
 			"max_cross_slope": 0.094,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5214 (SM_LentPaved_37_21) at 7 m"
 		},
 		{
 			"lane": 180,
@@ -307,13 +343,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 3,
 			"max_step_cm": 171.30000000000001,
 			"max_grade": 2.569,
 			"max_cross_slope": 0.75800000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5277 (SM_LentPaved_39_7) at 175 m"
 		},
 		{
 			"lane": 359,
@@ -343,13 +381,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 316.30000000000001,
 			"max_grade": 3.274,
 			"max_cross_slope": 0.79400000000000004,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_8_9_0 (LandscapeHeightfieldCollisionComponent_1592) at 16 m"
 		},
 		{
 			"lane": 374,
@@ -357,13 +397,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 2,
 			"max_step_cm": 455.69999999999999,
 			"max_grade": 4.9299999999999997,
 			"max_cross_slope": 1.1579999999999999,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "StaticMeshActor_5277 (SM_LentPaved_39_7) at 8 m"
 		},
 		{
 			"lane": 381,
@@ -371,13 +413,27 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 3,
 			"max_step_cm": 188.40000000000001,
 			"max_grade": 1.5800000000000001,
 			"max_cross_slope": 0.59999999999999998,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5277 (SM_LentPaved_39_7) at 222 m"
+		},
+		{
+			"lane": 389,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1.2,
+			"max_grade": 0.098000000000000004,
+			"max_cross_slope": 0.081000000000000003,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2375 (w154727946) at 23 m"
 		},
 		{
 			"lane": 390,
@@ -460,15 +516,29 @@
 			"bridge": false
 		},
 		{
+			"lane": 498,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.69999999999999996,
+			"max_grade": 0.019,
+			"max_cross_slope": 0.047,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2605 (w158820373) at 57 m"
+		},
+		{
 			"lane": 499,
 			"reasons": [
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 8.1999999999999993,
 			"max_grade": 0.111,
 			"max_cross_slope": 0.10199999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2601 (w158820369) at 8 m"
 		},
 		{
 			"lane": 500,
@@ -527,13 +597,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 210.90000000000001,
 			"max_grade": 3.1080000000000001,
 			"max_cross_slope": 0.29999999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5277 (SM_LentPaved_39_7) at 59 m"
 		},
 		{
 			"lane": 510,
@@ -541,13 +613,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 12,
 			"max_step_cm": 109.5,
 			"max_grade": 1.8959999999999999,
 			"max_cross_slope": 1.2290000000000001,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_7_9_0 (LandscapeHeightfieldCollisionComponent_1548) at 62 m"
 		},
 		{
 			"lane": 511,
@@ -555,13 +629,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 4,
 			"max_step_cm": 264.30000000000001,
 			"max_grade": 2.0049999999999999,
 			"max_cross_slope": 0.97099999999999997,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "StaticMeshActor_5243 (SM_LentPaved_38_11) at 59 m"
 		},
 		{
 			"lane": 520,
@@ -573,6 +649,18 @@
 			"max_grade": 0.047,
 			"max_cross_slope": 0.113,
 			"bridge": false
+		},
+		{
+			"lane": 525,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.69999999999999996,
+			"max_grade": 0.023,
+			"max_cross_slope": 0.037999999999999999,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1489 (w1184921362) at 1 m"
 		},
 		{
 			"lane": 531,
@@ -627,39 +715,45 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 38.799999999999997,
 			"max_grade": 0.26400000000000001,
 			"max_cross_slope": 0.27500000000000002,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4694 (SM_LentPaved_23_0) at 2 m"
 		},
 		{
 			"lane": 561,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 43.5,
 			"max_grade": 0.34699999999999998,
 			"max_cross_slope": 0.108,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2346 (w154727890) at 163 m"
 		},
 		{
 			"lane": 562,
 			"reasons": [
 				"no_ground",
 				"step",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 13,
 			"max_grade": 0.11799999999999999,
 			"max_cross_slope": 0.153,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4772 (SM_LentPaved_25_0) at 63 m"
 		},
 		{
 			"lane": 579,
@@ -689,13 +783,15 @@
 			"lane": 583,
 			"reasons": [
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 32.399999999999999,
 			"max_grade": 0.23300000000000001,
 			"max_cross_slope": 0.083000000000000004,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3575 (w475271965) at 82 m"
 		},
 		{
 			"lane": 620,
@@ -779,15 +875,29 @@
 			"bridge": false
 		},
 		{
+			"lane": 682,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.5,
+			"max_grade": 0.023,
+			"max_cross_slope": 0.040000000000000001,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3424 (w375771658) at 62 m"
+		},
+		{
 			"lane": 695,
 			"reasons": [
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 0.59999999999999998,
 			"max_grade": 0.040000000000000001,
 			"max_cross_slope": 0.108,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_743 (w226591330) at 229 m"
 		},
 		{
 			"lane": 717,
@@ -803,13 +913,15 @@
 		{
 			"lane": 719,
 			"reasons": [
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 5.5,
 			"max_grade": 0.090999999999999998,
 			"max_cross_slope": 0.45300000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4406 (SM_LentPaved_15_24) at 35 m"
 		},
 		{
 			"lane": 759,
@@ -843,6 +955,18 @@
 			"max_grade": 0.058999999999999997,
 			"max_cross_slope": 0.021000000000000001,
 			"bridge": false
+		},
+		{
+			"lane": 802,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.59999999999999998,
+			"max_grade": 0.027,
+			"max_cross_slope": 0.044999999999999998,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1818 (w153588891) at 10 m"
 		},
 		{
 			"lane": 811,
@@ -980,13 +1104,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 554.5,
 			"max_grade": 5.8419999999999996,
 			"max_cross_slope": 0.35099999999999998,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "StaticMeshActor_4790 (SM_LentPaved_25_18) at 232 m"
 		},
 		{
 			"lane": 859,
@@ -994,13 +1120,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 516.70000000000005,
 			"max_grade": 5.444,
 			"max_cross_slope": 0.80500000000000005,
-			"bridge": true
+			"bridge": true,
+			"obstacle": "StaticMeshActor_4789 (SM_LentPaved_25_17) at 283 m"
 		},
 		{
 			"lane": 861,
@@ -1066,13 +1194,15 @@
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 14.6,
 			"max_grade": 0.189,
 			"max_cross_slope": 0.20100000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3681 (w489655235) at 21 m"
 		},
 		{
 			"lane": 888,
@@ -1103,24 +1233,28 @@
 			"lane": 890,
 			"reasons": [
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 26.399999999999999,
 			"max_grade": 0.25600000000000001,
 			"max_cross_slope": 0.021999999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4808 (SM_LentPaved_26_1) at 1 m"
 		},
 		{
 			"lane": 891,
 			"reasons": [
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 3,
 			"max_grade": 0.25900000000000001,
 			"max_cross_slope": 0.016,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4808 (SM_LentPaved_26_1) at 113 m"
 		},
 		{
 			"lane": 894,
@@ -1138,25 +1272,29 @@
 			"lane": 895,
 			"reasons": [
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 38.899999999999999,
 			"max_grade": 0.29299999999999998,
 			"max_cross_slope": 0.048000000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4500 (SM_LentPaved_18_0) at 187 m"
 		},
 		{
 			"lane": 896,
 			"reasons": [
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 2.7999999999999998,
 			"max_grade": 0.189,
 			"max_cross_slope": 0.121,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3740 (w496490641) at 81 m"
 		},
 		{
 			"lane": 897,
@@ -1170,6 +1308,102 @@
 			"bridge": false
 		},
 		{
+			"lane": 904,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1.3,
+			"max_grade": 0.036999999999999998,
+			"max_cross_slope": 0.056000000000000001,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1906 (w153957291) at 6 m"
+		},
+		{
+			"lane": 913,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.5,
+			"max_grade": 0.031,
+			"max_cross_slope": 0.053999999999999999,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1866 (w153950782) at 33 m"
+		},
+		{
+			"lane": 915,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.90000000000000002,
+			"max_grade": 0.017999999999999999,
+			"max_cross_slope": 0.048000000000000001,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1819 (w153588893) at 1 m"
+		},
+		{
+			"lane": 916,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.59999999999999998,
+			"max_grade": 0.016,
+			"max_cross_slope": 0.048000000000000001,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1876 (w153950797) at 40 m"
+		},
+		{
+			"lane": 917,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 7.5999999999999996,
+			"max_grade": 0.071999999999999995,
+			"max_cross_slope": 0.040000000000000001,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3712 (w493281356) at 1 m"
+		},
+		{
+			"lane": 920,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.59999999999999998,
+			"max_grade": 0.014,
+			"max_cross_slope": 0.045999999999999999,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1892 (w153957266) at 6 m"
+		},
+		{
+			"lane": 922,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2.3999999999999999,
+			"max_grade": 0.095000000000000001,
+			"max_cross_slope": 0.059999999999999998,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1899 (w153957279) at 30 m"
+		},
+		{
+			"lane": 923,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.80000000000000004,
+			"max_grade": 0.050999999999999997,
+			"max_cross_slope": 0.070999999999999994,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1906 (w153957291) at 45 m"
+		},
+		{
 			"lane": 925,
 			"reasons": [
 				"no_ground"
@@ -1179,6 +1413,18 @@
 			"max_grade": 0.029999999999999999,
 			"max_cross_slope": 0.063,
 			"bridge": false
+		},
+		{
+			"lane": 929,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 10.4,
+			"max_grade": 0.089999999999999997,
+			"max_cross_slope": 0.087999999999999995,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1867 (w153950784) at 23 m"
 		},
 		{
 			"lane": 944,
@@ -1368,6 +1614,18 @@
 			"bridge": false
 		},
 		{
+			"lane": 1110,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1.3999999999999999,
+			"max_grade": 0.050000000000000003,
+			"max_cross_slope": 0.067000000000000004,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2491 (w155006955) at 15 m"
+		},
+		{
 			"lane": 1112,
 			"reasons": [
 				"no_ground"
@@ -1395,13 +1653,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 4,
 			"max_step_cm": 161.19999999999999,
 			"max_grade": 2.1230000000000002,
 			"max_cross_slope": 1.161,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5051 (SM_LentPaved_33_11) at 64 m"
 		},
 		{
 			"lane": 1150,
@@ -1409,13 +1669,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 3,
 			"max_step_cm": 300.39999999999998,
 			"max_grade": 3.6230000000000002,
 			"max_cross_slope": 0.13300000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_7_8_0 (LandscapeHeightfieldCollisionComponent_1348) at 67 m"
 		},
 		{
 			"lane": 1157,
@@ -1470,13 +1732,15 @@
 			"lane": 1167,
 			"reasons": [
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 26.5,
 			"max_grade": 0.20699999999999999,
 			"max_cross_slope": 0.098000000000000004,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2648 (w159332323) at 1 m"
 		},
 		{
 			"lane": 1168,
@@ -1495,13 +1759,15 @@
 			"reasons": [
 				"no_ground",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 4.4000000000000004,
 			"max_grade": 0.26900000000000002,
 			"max_cross_slope": 0.185,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4972 (SM_LentPaved_31_0) at 24 m"
 		},
 		{
 			"lane": 1170,
@@ -1564,26 +1830,30 @@
 		{
 			"lane": 1189,
 			"reasons": [
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 4.0999999999999996,
 			"max_grade": 0.14899999999999999,
 			"max_cross_slope": 0.11899999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5272 (SM_LentPaved_39_2) at 48 m"
 		},
 		{
 			"lane": 1190,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 16,
 			"max_grade": 0.40899999999999997,
 			"max_cross_slope": 0.435,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3768 (w542906022) at 3 m"
 		},
 		{
 			"lane": 1224,
@@ -1614,13 +1884,27 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 2,
 			"max_step_cm": 213.09999999999999,
 			"max_grade": 3.0049999999999999,
 			"max_cross_slope": 0.35199999999999998,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5277 (SM_LentPaved_39_7) at 174 m"
+		},
+		{
+			"lane": 1248,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.80000000000000004,
+			"max_grade": 0.024,
+			"max_cross_slope": 0.060999999999999999,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3568 (w475271942) at 35 m"
 		},
 		{
 			"lane": 1277,
@@ -1639,25 +1923,29 @@
 			"lane": 1325,
 			"reasons": [
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 425.19999999999999,
 			"max_grade": 4.5540000000000003,
 			"max_cross_slope": 0.025999999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5215 (SM_LentPaved_37_22) at 2 m"
 		},
 		{
 			"lane": 1326,
 			"reasons": [
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 630,
 			"max_grade": 6.7439999999999998,
 			"max_cross_slope": 0.0080000000000000002,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_4_9_0 (LandscapeHeightfieldCollisionComponent_1497) at 4 m"
 		},
 		{
 			"lane": 1353,
@@ -1665,13 +1953,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 4,
 			"max_step_cm": 67.099999999999994,
 			"max_grade": 0.73999999999999999,
 			"max_cross_slope": 0.27400000000000002,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5051 (SM_LentPaved_33_11) at 99 m"
 		},
 		{
 			"lane": 1354,
@@ -1679,26 +1969,42 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 4,
 			"max_step_cm": 43.600000000000001,
 			"max_grade": 0.82599999999999996,
 			"max_cross_slope": 0.107,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5051 (SM_LentPaved_33_11) at 98 m"
 		},
 		{
 			"lane": 1355,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 27.100000000000001,
 			"max_grade": 0.17399999999999999,
 			"max_cross_slope": 0.16300000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2030 (w154104391) at 38 m"
+		},
+		{
+			"lane": 1364,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.90000000000000002,
+			"max_grade": 0.021000000000000001,
+			"max_cross_slope": 0.037999999999999999,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1889 (w153957253) at 22 m"
 		},
 		{
 			"lane": 1389,
@@ -1717,13 +2023,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 4,
 			"max_step_cm": 130.69999999999999,
 			"max_grade": 1.5980000000000001,
 			"max_cross_slope": 0.30599999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5303 (SM_LentPaved_39_34) at 240 m"
 		},
 		{
 			"lane": 1413,
@@ -1731,13 +2039,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 5,
 			"max_step_cm": 256.89999999999998,
 			"max_grade": 3.2200000000000002,
 			"max_cross_slope": 0.192,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_1_9_0 (LandscapeHeightfieldCollisionComponent_1565) at 244 m"
 		},
 		{
 			"lane": 1414,
@@ -1789,26 +2099,30 @@
 			"reasons": [
 				"no_ground",
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 35.399999999999999,
 			"max_grade": 0.35099999999999998,
 			"max_cross_slope": 0.083000000000000004,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5258 (SM_LentPaved_38_27) at 24 m"
 		},
 		{
 			"lane": 1437,
 			"reasons": [
 				"no_ground",
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 32.399999999999999,
 			"max_grade": 0.36299999999999999,
 			"max_cross_slope": 0.027,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5257 (SM_LentPaved_38_26) at 110 m"
 		},
 		{
 			"lane": 1438,
@@ -1816,26 +2130,42 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 2,
 			"max_step_cm": 76,
 			"max_grade": 1.5049999999999999,
 			"max_cross_slope": 0.86499999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5265 (SM_LentPaved_38_34) at 191 m"
 		},
 		{
 			"lane": 1439,
 			"reasons": [
 				"no_ground",
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 3,
 			"max_step_cm": 158.59999999999999,
 			"max_grade": 2.1970000000000001,
 			"max_cross_slope": 0.033000000000000002,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5265 (SM_LentPaved_38_34) at 191 m"
+		},
+		{
+			"lane": 1454,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2.2999999999999998,
+			"max_grade": 0.012,
+			"max_cross_slope": 0.042999999999999997,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1480 (w1158402853) at 27 m"
 		},
 		{
 			"lane": 1475,
@@ -1862,63 +2192,109 @@
 			"bridge": false
 		},
 		{
+			"lane": 1493,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 2.5,
+			"max_grade": 0.11899999999999999,
+			"max_cross_slope": 0.070000000000000007,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3308 (w260974335) at 7 m"
+		},
+		{
 			"lane": 1508,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 38.899999999999999,
 			"max_grade": 0.28899999999999998,
 			"max_cross_slope": 0.17199999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3748 (w528801067) at 12 m"
 		},
 		{
 			"lane": 1510,
 			"reasons": [
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 2.7999999999999998,
 			"max_grade": 0.047,
 			"max_cross_slope": 0.14499999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4422 (SM_LentPaved_16_0) at 1 m"
 		},
 		{
 			"lane": 1511,
 			"reasons": [
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 1.8,
 			"max_grade": 0.048000000000000001,
 			"max_cross_slope": 0.17899999999999999,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_2518 (w155010200) at 2 m"
 		},
 		{
 			"lane": 1514,
 			"reasons": [
 				"no_ground",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 7.4000000000000004,
 			"max_grade": 0.12,
 			"max_cross_slope": 0.107,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1529 (w1227959504) at 1 m"
 		},
 		{
 			"lane": 1515,
 			"reasons": [
 				"step",
-				"grade"
+				"grade",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 32.799999999999997,
 			"max_grade": 0.28299999999999997,
 			"max_cross_slope": 0.10000000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_3381 (w264198482) at 4 m"
+		},
+		{
+			"lane": 1520,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.40000000000000002,
+			"max_grade": 0.052999999999999999,
+			"max_cross_slope": 0.047,
+			"bridge": false,
+			"obstacle": "Bridge_stari_0 (lent_stari) at 4 m"
+		},
+		{
+			"lane": 1524,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.69999999999999996,
+			"max_grade": 0.029999999999999999,
+			"max_cross_slope": 0.060999999999999999,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_17 (w121902879) at 15 m"
 		},
 		{
 			"lane": 1525,
@@ -2016,26 +2392,30 @@
 		{
 			"lane": 1568,
 			"reasons": [
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 5.5,
 			"max_grade": 0.053999999999999999,
 			"max_cross_slope": 0.13100000000000001,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5207 (SM_LentPaved_37_13) at 62 m"
 		},
 		{
 			"lane": 1601,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 23.399999999999999,
 			"max_grade": 0.19400000000000001,
 			"max_cross_slope": 0.69299999999999995,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_309 (w140317712) at 5 m"
 		},
 		{
 			"lane": 1607,
@@ -2066,13 +2446,15 @@
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 271.69999999999999,
 			"max_grade": 3.0590000000000002,
 			"max_cross_slope": 0.45800000000000002,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_7_9_0 (LandscapeHeightfieldCollisionComponent_1548) at 1 m"
 		},
 		{
 			"lane": 1618,
@@ -2110,6 +2492,18 @@
 			"max_grade": 0.14499999999999999,
 			"max_cross_slope": 0.069000000000000006,
 			"bridge": false
+		},
+		{
+			"lane": 1653,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1,
+			"max_grade": 0.050999999999999997,
+			"max_cross_slope": 0.042999999999999997,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_226 (w106429764) at 61 m"
 		},
 		{
 			"lane": 1681,
@@ -2175,26 +2569,30 @@
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 15.4,
 			"max_grade": 0.44900000000000001,
 			"max_cross_slope": 0.40999999999999998,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5279 (SM_LentPaved_39_9) at 65 m"
 		},
 		{
 			"lane": 1687,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 75.900000000000006,
 			"max_grade": 0.58199999999999996,
 			"max_cross_slope": 0.379,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_5280 (SM_LentPaved_39_10) at 1 m"
 		},
 		{
 			"lane": 1699,
@@ -2212,13 +2610,15 @@
 			"lane": 1745,
 			"reasons": [
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 3.1000000000000001,
 			"max_grade": 0.19,
 			"max_cross_slope": 0.193,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_1570 (w1347559723) at 163 m"
 		},
 		{
 			"lane": 1746,
@@ -2238,13 +2638,15 @@
 				"no_ground",
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 1,
 			"max_step_cm": 13.5,
 			"max_grade": 0.151,
 			"max_cross_slope": 0.39600000000000002,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_144 (w105330282) at 42 m"
 		},
 		{
 			"lane": 1791,
@@ -2304,17 +2706,43 @@
 			"bridge": false
 		},
 		{
+			"lane": 1843,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 1.7,
+			"max_grade": 0.025000000000000001,
+			"max_cross_slope": 0.031,
+			"bridge": false,
+			"obstacle": "MarburgumVehicle_1 (Body) at 360 m"
+		},
+		{
+			"lane": 1910,
+			"reasons": [
+				"obstacle"
+			],
+			"no_ground": 0,
+			"max_step_cm": 0.80000000000000004,
+			"max_grade": 0.016,
+			"max_cross_slope": 0.033000000000000002,
+			"bridge": false,
+			"obstacle": "StaticMeshActor_929 (titov_most_zelezniski) at 13 m"
+		},
+		{
 			"lane": 1917,
 			"reasons": [
 				"step",
 				"grade",
-				"cross_slope"
+				"cross_slope",
+				"obstacle"
 			],
 			"no_ground": 0,
 			"max_step_cm": 101.90000000000001,
 			"max_grade": 0.78100000000000003,
 			"max_cross_slope": 0.33000000000000002,
-			"bridge": false
+			"bridge": false,
+			"obstacle": "StaticMeshActor_4369 (SM_LentPaved_14_25) at 49 m"
 		},
 		{
 			"lane": 1918,
@@ -2328,6 +2756,212 @@
 			"max_grade": 0.48799999999999999,
 			"max_cross_slope": 0.23899999999999999,
 			"bridge": false
+		}
+	],
+	"flagged_connectors": [
+		{
+			"connector": 136,
+			"obstacle": "StaticMeshActor_5215 (SM_LentPaved_37_22)"
+		},
+		{
+			"connector": 197,
+			"obstacle": "StaticMeshActor_4159 (SM_LentPaved_8_39)"
+		},
+		{
+			"connector": 200,
+			"obstacle": "StaticMeshActor_4159 (SM_LentPaved_8_39)"
+		},
+		{
+			"connector": 203,
+			"obstacle": "StaticMeshActor_1866 (w153950782)"
+		},
+		{
+			"connector": 204,
+			"obstacle": "StaticMeshActor_1866 (w153950782)"
+		},
+		{
+			"connector": 355,
+			"obstacle": "StaticMeshActor_4789 (SM_LentPaved_25_17)"
+		},
+		{
+			"connector": 499,
+			"obstacle": "StaticMeshActor_5212 (SM_LentPaved_37_18)"
+		},
+		{
+			"connector": 501,
+			"obstacle": "StaticMeshActor_5243 (SM_LentPaved_38_11)"
+		},
+		{
+			"connector": 1160,
+			"obstacle": "StaticMeshActor_2648 (w159332323)"
+		},
+		{
+			"connector": 1161,
+			"obstacle": "StaticMeshActor_5005 (SM_LentPaved_32_1)"
+		},
+		{
+			"connector": 1220,
+			"obstacle": "StaticMeshActor_5233 (SM_LentPaved_38_1)"
+		},
+		{
+			"connector": 1239,
+			"obstacle": "StaticMeshActor_5243 (SM_LentPaved_38_11)"
+		},
+		{
+			"connector": 1277,
+			"obstacle": "StaticMeshActor_1489 (w1184921362)"
+		},
+		{
+			"connector": 1280,
+			"obstacle": "StaticMeshActor_1489 (w1184921362)"
+		},
+		{
+			"connector": 1283,
+			"obstacle": "StaticMeshActor_1489 (w1184921362)"
+		},
+		{
+			"connector": 1302,
+			"obstacle": "StaticMeshActor_3485 (w454486684)"
+		},
+		{
+			"connector": 1356,
+			"obstacle": "StaticMeshActor_3844 (SM_LentPaved_0_17)"
+		},
+		{
+			"connector": 1383,
+			"obstacle": "StaticMeshActor_5078 (SM_LentPaved_34_0)"
+		},
+		{
+			"connector": 1589,
+			"obstacle": "StaticMeshActor_3424 (w375771658)"
+		},
+		{
+			"connector": 1590,
+			"obstacle": "StaticMeshActor_3424 (w375771658)"
+		},
+		{
+			"connector": 1662,
+			"obstacle": "StaticMeshActor_1864 (w153950780)"
+		},
+		{
+			"connector": 1663,
+			"obstacle": "StaticMeshActor_1864 (w153950780)"
+		},
+		{
+			"connector": 1816,
+			"obstacle": "StaticMeshActor_3095 (w205477379)"
+		},
+		{
+			"connector": 1829,
+			"obstacle": "StaticMeshActor_3712 (w493281356)"
+		},
+		{
+			"connector": 1832,
+			"obstacle": "StaticMeshActor_3712 (w493281356)"
+		},
+		{
+			"connector": 1834,
+			"obstacle": "StaticMeshActor_1876 (w153950797)"
+		},
+		{
+			"connector": 1835,
+			"obstacle": "StaticMeshActor_1876 (w153950797)"
+		},
+		{
+			"connector": 1836,
+			"obstacle": "StaticMeshActor_1876 (w153950797)"
+		},
+		{
+			"connector": 1839,
+			"obstacle": "StaticMeshActor_3712 (w493281356)"
+		},
+		{
+			"connector": 1845,
+			"obstacle": "StaticMeshActor_1869 (w153950788)"
+		},
+		{
+			"connector": 1849,
+			"obstacle": "StaticMeshActor_1863 (w153950778)"
+		},
+		{
+			"connector": 1903,
+			"obstacle": "StaticMeshActor_4789 (SM_LentPaved_25_17)"
+		},
+		{
+			"connector": 1904,
+			"obstacle": "StaticMeshActor_4824 (SM_LentPaved_26_17)"
+		},
+		{
+			"connector": 2059,
+			"obstacle": "StaticMeshActor_5243 (SM_LentPaved_38_11)"
+		},
+		{
+			"connector": 2060,
+			"obstacle": "StaticMeshActor_5243 (SM_LentPaved_38_11)"
+		},
+		{
+			"connector": 2174,
+			"obstacle": "StaticMeshActor_674 (w205351041)"
+		},
+		{
+			"connector": 2344,
+			"obstacle": "StaticMeshActor_4422 (SM_LentPaved_16_0)"
+		},
+		{
+			"connector": 2357,
+			"obstacle": "StaticMeshActor_1529 (w1227959504)"
+		},
+		{
+			"connector": 2358,
+			"obstacle": "StaticMeshActor_3381 (w264198482)"
+		},
+		{
+			"connector": 2359,
+			"obstacle": "StaticMeshActor_3381 (w264198482)"
+		},
+		{
+			"connector": 2419,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_7_9_0 (LandscapeHeightfieldCollisionComponent_1589)"
+		},
+		{
+			"connector": 2420,
+			"obstacle": "StaticMeshActor_5244 (SM_LentPaved_38_12)"
+		},
+		{
+			"connector": 2679,
+			"obstacle": "StaticMeshActor_5243 (SM_LentPaved_38_11)"
+		},
+		{
+			"connector": 2866,
+			"obstacle": "LandscapeStreamingProxy_03H9X108APMM6AZWVWRX7KHC3_504_9_4_0 (LandscapeHeightfieldCollisionComponent_679)"
+		},
+		{
+			"connector": 2868,
+			"obstacle": "StaticMeshActor_2512 (w155010193)"
+		},
+		{
+			"connector": 2869,
+			"obstacle": "StaticMeshActor_2512 (w155010193)"
+		},
+		{
+			"connector": 2881,
+			"obstacle": "StaticMeshActor_5243 (SM_LentPaved_38_11)"
+		},
+		{
+			"connector": 2930,
+			"obstacle": "StaticMeshActor_5303 (SM_LentPaved_39_34)"
+		},
+		{
+			"connector": 2973,
+			"obstacle": "StaticMeshActor_4173 (SM_LentPaved_9_14)"
+		},
+		{
+			"connector": 2975,
+			"obstacle": "StaticMeshActor_4173 (SM_LentPaved_9_14)"
+		},
+		{
+			"connector": 2979,
+			"obstacle": "StaticMeshActor_4173 (SM_LentPaved_9_14)"
 		}
 	]
 }

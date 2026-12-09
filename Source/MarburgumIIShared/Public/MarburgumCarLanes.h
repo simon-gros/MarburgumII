@@ -27,6 +27,11 @@ namespace MarburgumII::CarLanes
     inline constexpr float OnPavingShare = 0.95f;
     /** A connector at least this tight is comfortable for a car (the generator's rule, audit A-06). */
     inline constexpr double ComfortableRadiusM = 5.0;
+    /**
+     * A lane tighter than this is not driven by traffic (ADR-107): the pilot aims 4-10 m ahead and cuts a 6 m bend by over
+     * a metre, onto the kerb. A connector is a short, slow turn and keeps ComfortableRadiusM.
+     */
+    inline constexpr double ComfortableLaneRadiusM = 8.0;
     /** The traffic pilot joins only routes this long (AMarburgumTrafficRoute::CanJoin). */
     inline constexpr double MinRouteLengthM = 4.0;
     /** A lane end and the connector leaving it meet within this (centimetres). */
@@ -57,6 +62,10 @@ namespace MarburgumII::CarLanes
         TArray<int32> Next;
         /** The in-level screen found a kerb-sized step, a steep grade or cross slope, or no ground on it (ApplyScreen). */
         bool bScreenFailed = false;
+        /** Too short for the pilot to join, and folded into the connectors through it (ADR-107): never a route. */
+        bool bFolded = false;
+        /** Its tightest radius along it, metres; negative for a straight lane. */
+        double MinRadiusM = -1.0;
     };
 
     struct FConnector
@@ -69,10 +78,14 @@ namespace MarburgumII::CarLanes
         double MinRadiusM = -1.0;
         TArray<FVector> Points;
         double LengthM = 0.0;
+        /** The junction nodes it passes, in order: more than one where it was folded through a short lane. */
+        TArray<int64> Nodes;
         /** Connectors through the same junction whose path crosses this one's or joins the same lane. */
         TArray<int32> Conflicts;
         /** Those of them this one gives way to (ADR-106). */
         TArray<int32> YieldsTo;
+        /** The in-level screen found something standing in it (ApplyScreen, ADR-107). */
+        bool bScreenFailed = false;
     };
 
     struct FStop

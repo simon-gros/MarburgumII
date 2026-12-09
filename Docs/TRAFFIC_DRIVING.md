@@ -97,6 +97,10 @@ Run `scripts/vehicle-smoke-windows.ps1 editor -VehicleId legacy_lent_golf_pilot 
 
 This qualifies a temporary signal on loaded Lent in multiplayer, not an original signal location, unsignalized right-of-way, blocked junctions or live traffic. The map hash was unchanged and both smoke ports closed.
 
+### Live traffic (opt-in, ADR-107)
+
+Start a server with `-MB2LiveTraffic` to keep cars driving the car lane network (ADR-101 to ADR-106) round its players, with the density budget below. It is off by default. `scripts\traffic-soak-windows.ps1` runs a server-only soak with stand-in players (`-Viewers 'x,y;...'`, Unreal cm) and judges the budget fill, moving share, stuck cars, spawn distance and impacts. `scripts\car-lane-drive-windows.ps1` drives five real junctions on the level (ADR-105).
+
 ### Traffic density preview (no spawning)
 
 `MarburgumTrafficDensity.h` ports the original car-only zone and time profiles from `population_groups.json` at `f8ae0827`. Verified all 80 weekday/weekend cells against the source. It sums 16 cars times each viewer's zone share, rounds once, and caps at 80. The original Friday 20:00–Sunday 20:00 window affects this car profile only; Marburgum II's pedestrian hours and weather logic are unchanged. Road acceptance follows the original road-density ratio with its 10% floor for eligible roads. The six-attempt ceiling and acceptance calculation are tested policy, not connected to a spawner.
