@@ -121,8 +121,17 @@ namespace MarburgumCarLaneRoutes
                 Route->SetActorLabel(FString::Printf(TEXT("CarConnector_%d"), ConnectorId));
 #endif
                 Route->Exits.Add(*To);
+                Route->Feeder = *From;
                 (*From)->Exits.Add(Route);
                 Out.Connectors.Add(ConnectorId, Route);
+            }
+        }
+        // Right of way (ADR-106): each connector route knows the spawned connectors it gives way to.
+        for (const auto& Pair : Out.Connectors)
+        {
+            for (const int32 Other : Network.Connectors[Pair.Key].YieldsTo)
+            {
+                if (AMarburgumTrafficRoute* const* Yield = Out.Connectors.Find(Other)) { Pair.Value->YieldTo.Add(*Yield); }
             }
         }
         // Lights. A signal's JunctionId keys its cycle offset; give each junction its index among the file's junctions

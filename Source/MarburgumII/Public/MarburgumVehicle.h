@@ -255,6 +255,10 @@ private:
     float PresentedEnginePitch = 0.9f;
     bool bTrafficControlling = false;
     double NextTrafficUpdateAt = 0.0;
+    /** The junction connector this car has decided to take without giving way any more (ADR-106). */
+    TWeakObjectPtr<AMarburgumTrafficRoute> TrafficGoThrough;
+    /** When this car stopped to give way; negative while it is not (ADR-106). */
+    double TrafficYieldSince = -1.0;
     /** When the empty car first could not follow its lane; negative while it can (ADR-100, audit C-10). */
     double TrafficOffRouteSince = -1.0;
     TWeakObjectPtr<AMarburgumTrafficRoute> TrafficChosenFrom;

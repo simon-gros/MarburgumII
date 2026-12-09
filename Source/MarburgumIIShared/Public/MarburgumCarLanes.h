@@ -69,6 +69,10 @@ namespace MarburgumII::CarLanes
         double MinRadiusM = -1.0;
         TArray<FVector> Points;
         double LengthM = 0.0;
+        /** Connectors through the same junction whose path crosses this one's or joins the same lane. */
+        TArray<int32> Conflicts;
+        /** Those of them this one gives way to (ADR-106). */
+        TArray<int32> YieldsTo;
     };
 
     struct FStop

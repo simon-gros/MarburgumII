@@ -919,7 +919,95 @@ void AMarburgumVehicle::StepTrafficAuthority()
     };
     ApplySignal(TrafficRoute, -Along, Length, Lane->IsClosedLoop());
     if (Exit) { ApplySignal(Exit, Length - Along, ExitLength, false); }
-    for (double Offset = FMath::Min(Front, RouteAhead); Offset < RouteAhead; Offset += SampleStep)
+    // Right of way at a junction (ADR-106, audit A-02). Before the connector it is about to take, the car looks at the
+    // connectors that one gives way to: a car in one of them, or due at it within YieldGapSeconds, and it stops at its
+    // line. So does a car whose exit lane is blocked at its start, so that it does not wait inside the junction. Once it
+    // is close to the line with the way clear, or cannot stop comfortably, it goes and does not look again. Two cars
+    // that both wait settle it by VehicleId after YieldTieSeconds.
+    if (Exit && TrafficGoThrough.Get() != Exit)
+    {
+        constexpr double YieldGapSeconds = 4.5;
+        constexpr double YieldNearCm = 250.0;
+        constexpr double YieldTieSeconds = 3.0;
+        // Waiting this long for cars that never move: they are not traffic (a parked or abandoned car).
+        constexpr double YieldGiveUpSeconds = 10.0;
+        constexpr double YieldParkedNearCm = 150.0;
+        constexpr double CommitGapM = 4.0;
+        const double FrontGap = ToSeam - Front;
+        const double Stopping = FMath::Max(0.0, Speed) * Reaction + FMath::Square(FMath::Max(0.0, Speed)) / (2.0 * Decel);
+        if (FrontGap <= Ahead)
+        {
+            bool bHazard = false;
+            bool bAllWaiting = true;
+            bool bFirstByName = true;
+            const auto Consider = [&](const AMarburgumVehicle& Other)
+            {
+                bHazard = true;
+                const bool bWaiting = FMath::Abs(Other.GetForwardSpeed()) < 0.3f;
+                bAllWaiting &= bWaiting;
+                bFirstByName &= VehicleId.LexicalLess(Other.VehicleId);
+            };
+            for (TActorIterator<AMarburgumVehicle> It(GetWorld()); It; ++It)
+            {
+                const AMarburgumVehicle* Other = *It;
+                if (Other == this || !IsValid(Other)) { continue; }
+                const FVector At = Other->GetActorLocation();
+                bool bCounts = false;
+                for (const AMarburgumTrafficRoute* Yield : Exit->YieldTo)
+                {
+                    if (!IsValid(Yield)) { continue; }
+                    const USplineComponent* Through = Yield->Lane;
+                    const FVector OnIt = Through->FindLocationClosestToWorldLocation(At, Space);
+                    const double AlongIt = Through->GetDistanceAlongSplineAtLocation(At, Space);
+                    if (FVector::Dist2D(At, OnIt) < YieldNearCm && AlongIt < Through->GetSplineLength() - 100.0) { bCounts = true; break; }
+                    const AMarburgumTrafficRoute* Feeder = Yield->Feeder;
+                    if (!IsValid(Feeder)) { continue; }
+                    const USplineComponent* In = Feeder->Lane;
+                    // A car standing at the kerb beside the approach is parked, not queuing in it.
+                    const double Near = FMath::Abs(Other->GetForwardSpeed()) < 0.3f ? YieldParkedNearCm : YieldNearCm;
+                    if (FVector::Dist2D(At, In->FindLocationClosestToWorldLocation(At, Space)) >= Near) { continue; }
+                    const double ToEnd = (In->GetSplineLength() - In->GetDistanceAlongSplineAtLocation(At, Space)) / Cm;
+                    const FVector Way = In->GetDirectionAtDistanceAlongSpline(In->GetDistanceAlongSplineAtLocation(At, Space), Space).GetSafeNormal2D();
+                    if (FVector::DotProduct(Other->GetActorForwardVector().GetSafeNormal2D(), Way) < 0.7) { continue; }
+                    const double OtherSpeed = FMath::Max(0.0, static_cast<double>(Other->GetForwardSpeed()));
+                    if (ToEnd < 3.0 + Other->GetDefinition()->BodyLength * 0.5 || (OtherSpeed > 0.5 && ToEnd / OtherSpeed < YieldGapSeconds))
+                    {
+                        bCounts = true;
+                        break;
+                    }
+                }
+                // Do not block the box: the exit lane's first car length must be clear of stopped cars.
+                const AMarburgumTrafficRoute* Next = Exit->Exits.Num() > 0 ? Exit->Exits[0].Get() : nullptr;
+                if (!bCounts && IsValid(Next) && FMath::Abs(Other->GetForwardSpeed()) < 1.0f)
+                {
+                    const USplineComponent* Out = Next->Lane;
+                    if (FVector::Dist2D(At, Out->FindLocationClosestToWorldLocation(At, Space)) < YieldNearCm
+                        && Out->GetDistanceAlongSplineAtLocation(At, Space) < (Definition->BodyLength + 3.0) * Cm)
+                    {
+                        // A blocked exit is waited out, never settled by name.
+                        bHazard = true;
+                        bAllWaiting = false;
+                        continue;
+                    }
+                }
+                if (bCounts) { Consider(*Other); }
+            }
+            const double Waited = TrafficYieldSince >= 0.0 ? Now - TrafficYieldSince : 0.0;
+            const bool bTie = bHazard && bAllWaiting && ((bFirstByName && Waited >= YieldTieSeconds) || Waited >= YieldGiveUpSeconds);
+            if (!bHazard || bTie || FrontGap < Stopping - 1.0)
+            {
+                TrafficYieldSince = -1.0;
+                if (FrontGap <= CommitGapM || bTie || FrontGap < Stopping - 1.0) { TrafficGoThrough = Exit; }
+            }
+            else
+            {
+                if (TrafficYieldSince < 0.0 && FMath::Abs(Speed) < 0.3) { TrafficYieldSince = Now; }
+                constexpr double LineBuffer = 1.0;
+                TargetSpeed = FMath::Min(TargetSpeed, ApproachSpeed(0.0, FrontGap - LineBuffer, Decel, Reaction));
+                bEmergencyStop |= FrontGap <= LineBuffer * 0.5;
+            }
+        }
+    }    for (double Offset = FMath::Min(Front, RouteAhead); Offset < RouteAhead; Offset += SampleStep)
     {
         const FVector RouteStart = Point(Along + Offset * Cm);
         const FVector Start = (Offset <= Front ? FVector(Origin.X, Origin.Y, RouteStart.Z) + Forward * Front * Cm : RouteStart) + Raise;

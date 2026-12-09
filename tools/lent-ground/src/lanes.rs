@@ -323,6 +323,10 @@ pub struct Connector {
     pub turn: &'static str,
     pub pts: Vec<Pt>,
     pub min_radius: f64,
+    /// Connectors through the same junction whose path crosses this one's or joins the same lane.
+    pub conflicts: Vec<usize>,
+    /// Those of them this one gives way to (ADR-106).
+    pub yields_to: Vec<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -654,7 +658,7 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
                     let (a, b) = (&net.lanes[in_lanes[i]], &net.lanes[out_lanes[j]]);
                     let (pts, min_radius) = bezier(*a.pts.last().unwrap(), heading_end(a), b.pts[0], heading_start(b));
                     let id = net.connectors.len();
-                    net.connectors.push(Connector { id, node, from: a.id, to: b.id, turn, pts, min_radius });
+                    net.connectors.push(Connector { id, node, from: a.id, to: b.id, turn, pts, min_radius, conflicts: Vec::new(), yields_to: Vec::new() });
                 }
             }
         }
@@ -714,6 +718,119 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
                 net.signals[si].stops[k].1 = if along >= std::f64::consts::FRAC_1_SQRT_2 { 0 } else { 1 };
             }
         }
+    }
+    // ---- Right of way (ADR-106, audit A-02) ----
+    // Two connectors through one junction conflict when their paths cross or they join the same lane. Who gives way:
+    // at a light the phases keep them apart, and within one phase a left turn yields; elsewhere a give-way or stop
+    // sign on the approach yields, then the lesser road, then between equal roads the one with the other on its right
+    // (the right-hand rule), and a left turn yields to oncoming traffic.
+    let mut phase_of: HashMap<(i64, usize), u8> = HashMap::new();
+    for s in &net.signals {
+        if s.kind == "crossing" {
+            continue;
+        }
+        for &(lane, phase, _) in &s.stops {
+            phase_of.insert((s.junction, lane), phase);
+        }
+    }
+    let signs: HashMap<i64, Pt> = osm
+        .nodes
+        .iter()
+        .filter(|n| matches!(tag(&n.tags, "highway"), Some("give_way" | "stop")))
+        .map(|n| (n.id, n.at))
+        .collect();
+    let signed = |lane: &Lane| -> bool {
+        segments[lane.segment].nodes.iter().any(|n| signs.get(n).is_some_and(|p| dist(*p, at[&lane.to_node]) <= APPROACH_M))
+    };
+    let rank = |lane: &Lane| -> i32 {
+        let class = match lane.highway.trim_end_matches("_link") {
+            "motorway" => 7,
+            "trunk" => 6,
+            "primary" => 5,
+            "secondary" => 4,
+            "tertiary" => 3,
+            "unclassified" => 2,
+            "residential" => 1,
+            _ => 0,
+        };
+        if signed(lane) { class - 100 } else { class }
+    };
+    let crosses = |a: &[Pt], b: &[Pt]| {
+        a.windows(2).any(|s| {
+            b.windows(2).any(|t| {
+                let (r, q) = (sub(s[1], s[0]), sub(t[1], t[0]));
+                let den = r[0] * q[1] - r[1] * q[0];
+                if den.abs() < 1e-12 {
+                    return false;
+                }
+                let w = sub(t[0], s[0]);
+                let u = (w[0] * q[1] - w[1] * q[0]) / den;
+                let v = (w[0] * r[1] - w[1] * r[0]) / den;
+                u > 1e-6 && u < 1.0 - 1e-6 && v > 1e-6 && v < 1.0 - 1e-6
+            })
+        })
+    };
+    let mut at_node: HashMap<i64, Vec<usize>> = HashMap::new();
+    for c in &net.connectors {
+        at_node.entry(c.node).or_default().push(c.id);
+    }
+    let mut pairs: Vec<(usize, usize, bool)> = Vec::new();
+    for (&node, list) in &at_node {
+        for (i, &a) in list.iter().enumerate() {
+            for &b in &list[i + 1..] {
+                let (ca, cb) = (&net.connectors[a], &net.connectors[b]);
+                if ca.from == cb.from || !(ca.to == cb.to || crosses(&ca.pts, &cb.pts)) {
+                    continue;
+                }
+                let (la, lb) = (&net.lanes[ca.from], &net.lanes[cb.from]);
+                // Which of the two gives way: Some(true) a, Some(false) b, None neither (kept apart, or no rule).
+                let left_yields = |x: &Connector, y: &Connector| -> Option<bool> {
+                    match (x.turn == "left", y.turn == "left") {
+                        (true, false) => Some(true),
+                        (false, true) => Some(false),
+                        _ => None,
+                    }
+                };
+                let a_yields = match (phase_of.get(&(node, ca.from)), phase_of.get(&(node, cb.from))) {
+                    (Some(pa), Some(pb)) if pa != pb => None,
+                    (Some(_), Some(_)) => left_yields(ca, cb),
+                    _ => {
+                        let (ra, rb) = (rank(la), rank(lb));
+                        if ra != rb {
+                            Some(ra < rb)
+                        } else {
+                            // b's approach relative to a's heading: from the right is a left-hand turn of the heading.
+                            let angle = turn_deg(heading_end(la), heading_end(lb));
+                            if angle.abs() > 135.0 {
+                                left_yields(ca, cb)
+                            } else if angle < -45.0 {
+                                Some(true)
+                            } else if angle > 45.0 {
+                                Some(false)
+                            } else {
+                                None
+                            }
+                        }
+                    }
+                };
+                pairs.push((a, b, true));
+                if let Some(ay) = a_yields {
+                    pairs.push(if ay { (a, b, false) } else { (b, a, false) });
+                }
+            }
+        }
+    }
+    for (a, b, conflict) in pairs {
+        if conflict {
+            net.connectors[a].conflicts.push(b);
+            net.connectors[b].conflicts.push(a);
+        } else {
+            net.connectors[a].yields_to.push(b);
+        }
+    }
+    for c in &mut net.connectors {
+        c.conflicts.sort_unstable();
+        c.yields_to.sort_unstable();
     }
     net
 }
@@ -889,6 +1006,7 @@ pub fn to_json(net: &Network, checks: &Checks, paved: Option<&[f64]>, top: Optio
             json!({
                 "id": c.id, "node": c.node, "from": c.from, "to": c.to, "turn": c.turn,
                 "min_radius_m": if c.min_radius.is_finite() { (c.min_radius * 100.0).round() / 100.0 } else { -1.0 },
+                "conflicts": c.conflicts, "yields_to": c.yields_to,
                 "points": c.pts.iter().map(|p| point(*p)).collect::<Vec<_>>(),
             })
         })
@@ -1107,9 +1225,72 @@ mod tests {
         assert!((stop - (90.0 - CROSSING_SETBACK_M)).abs() < 0.05, "stop line at {stop} m");
     }
 
+    /// The connector from the lane arriving from `from` that leaves towards `to`.
+    fn through(net: &Network, from: i64, to: i64) -> usize {
+        net.connectors.iter().find(|c| net.lanes[c.from].from_node == from && net.lanes[c.to].to_node == to).map(|c| c.id).unwrap()
+    }
+
     #[test]
-    fn checks_find_dead_ends_and_the_connected_part() {
-        // A cul-de-sac off a through road that leaves the map both ways.
+    fn equal_roads_give_way_to_the_right() {
+        // Plan y runs south: node 10 west, 11 east, 20 north, 21 south.
+        let net = build(&plus(&[]), &[], 1000.0);
+        let east = through(&net, 10, 11);
+        let south = through(&net, 20, 21);
+        let north = through(&net, 21, 20);
+        assert!(net.connectors[east].conflicts.contains(&south) && net.connectors[east].conflicts.contains(&north));
+        // Driving east, a car coming up from the south is on the right: give way to it, not to one from the north.
+        assert!(net.connectors[east].yields_to.contains(&north), "{:?}", net.connectors[east].yields_to);
+        assert!(!net.connectors[east].yields_to.contains(&south));
+        assert!(net.connectors[south].yields_to.contains(&east));
+        // Never both ways round.
+        for c in &net.connectors {
+            for &o in &c.yields_to {
+                assert!(!net.connectors[o].yields_to.contains(&c.id), "{} and {} yield to each other", c.id, o);
+            }
+        }
+    }
+
+    #[test]
+    fn the_lesser_road_and_a_give_way_sign_yield() {
+        let mut n = osm(
+            vec![
+                way(1, &[(10, [-100.0, 0.0]), (0, [0.0, 0.0]), (11, [100.0, 0.0])], &[("highway", "tertiary")]),
+                way(2, &[(20, [0.0, -100.0]), (0, [0.0, 0.0]), (21, [0.0, 100.0])], &[("highway", "residential")]),
+            ],
+            Vec::new(),
+        );
+        let net = build(&n, &[], 1000.0);
+        let (east, north) = (through(&net, 10, 11), through(&net, 21, 20));
+        assert!(net.connectors[north].yields_to.contains(&east), "the residential road yields to the tertiary from its left");
+        assert!(!net.connectors[east].yields_to.contains(&north), "the tertiary does not yield to the residential from its right");
+        // Equal roads again, with a give-way sign on the west arm, 10 m out: it yields even to a car on its left.
+        n.ways[1].tags.insert("highway".into(), "tertiary".into());
+        n.ways[0].pts.insert(1, [-10.0, 0.0]);
+        n.ways[0].node_ids.insert(1, 5);
+        n.nodes.push(Node { id: 5, tags: tags(&[("highway", "give_way")]), at: [-10.0, 0.0] });
+        let net = build(&n, &[], 1000.0);
+        let (east, south) = (through(&net, 10, 11), through(&net, 20, 21));
+        assert!(net.connectors[east].yields_to.contains(&south));
+        assert!(!net.connectors[south].yields_to.contains(&east));
+    }
+
+    #[test]
+    fn at_a_light_the_phases_keep_roads_apart_and_a_left_turn_yields() {
+        let mut n = plus(&[]);
+        n.nodes.push(Node { id: 0, tags: tags(&[("highway", "traffic_signals")]), at: [0.0, 0.0] });
+        let net = build(&n, &[], 1000.0);
+        let (east, south) = (through(&net, 10, 11), through(&net, 20, 21));
+        assert!(net.connectors[east].conflicts.contains(&south), "they still cross");
+        assert!(!net.connectors[east].yields_to.contains(&south) && !net.connectors[south].yields_to.contains(&east), "the light separates them");
+        // Turning left from the west (north, towards node 20) across the oncoming westbound traffic.
+        let left = through(&net, 10, 20);
+        let oncoming = through(&net, 11, 10);
+        assert!(net.connectors[left].yields_to.contains(&oncoming));
+        assert!(!net.connectors[oncoming].yields_to.contains(&left));
+    }
+
+    #[test]
+    fn checks_find_dead_ends_and_the_connected_part() {        // A cul-de-sac off a through road that leaves the map both ways.
         let n = osm(
             vec![
                 way(1, &[(1, [-990.0, 0.0]), (0, [0.0, 0.0]), (2, [990.0, 0.0])], &[("highway", "residential")]),

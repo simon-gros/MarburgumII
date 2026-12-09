@@ -29,6 +29,14 @@ public:
     UPROPERTY(EditInstanceOnly, Category = "Traffic|Routing")
     bool bAmbientPreferred = true;
 
+    /** For a junction connector: the lane that leads into it (ADR-106). */
+    UPROPERTY(Transient)
+    TObjectPtr<AMarburgumTrafficRoute> Feeder;
+
+    /** For a junction connector: the connectors through the same junction it gives way to (ADR-106). */
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<AMarburgumTrafficRoute>> YieldTo;
+
     AMarburgumTrafficRoute* ChooseExit(FRandomStream& Random) const;
     bool CanJoin(const AMarburgumTrafficRoute* Next) const;
 

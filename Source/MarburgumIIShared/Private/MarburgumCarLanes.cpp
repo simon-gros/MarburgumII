@@ -119,6 +119,13 @@ namespace MarburgumII::CarLanes
             Row->TryGetStringField(TEXT("turn"), Turn);
             Connector.Turn = Turn == TEXT("left") ? ETurn::Left : Turn == TEXT("right") ? ETurn::Right : ETurn::Straight;
             Connector.LengthM = PolylineLengthM(Connector.Points);
+            for (const TCHAR* Field : { TEXT("conflicts"), TEXT("yields_to") })
+            {
+                const TArray<TSharedPtr<FJsonValue>>* Ids = nullptr;
+                if (!Row->TryGetArrayField(Field, Ids)) { continue; }
+                TArray<int32>& Into = FCString::Strcmp(Field, TEXT("conflicts")) == 0 ? Connector.Conflicts : Connector.YieldsTo;
+                for (const TSharedPtr<FJsonValue>& Id : *Ids) { Into.Add(static_cast<int32>(Id->AsNumber())); }
+            }
             OutNetwork.Connectors.Add(MoveTemp(Connector));
         }
         for (int32 Index = 0; Index < Signals->Num(); ++Index)
@@ -189,6 +196,17 @@ namespace MarburgumII::CarLanes
             if (In > SeamToleranceCm || OutGap > SeamToleranceCm)
             {
                 Out.Add(FString::Printf(TEXT("connector %d misses its lanes by %.1f / %.1f cm"), I, In, OutGap));
+            }
+        }
+        for (const FConnector& C : Network.Connectors)
+        {
+            for (const int32 Other : C.YieldsTo)
+            {
+                if (!C.Conflicts.Contains(Other)) { Out.Add(FString::Printf(TEXT("connector %d yields to %d, which it does not conflict with"), C.Id, Other)); }
+                else if (Network.Connectors.IsValidIndex(Other) && Network.Connectors[Other].YieldsTo.Contains(C.Id))
+                {
+                    Out.Add(FString::Printf(TEXT("connectors %d and %d yield to each other"), C.Id, Other));
+                }
             }
         }
         for (int32 I = 0; I < LaneCount; ++I)

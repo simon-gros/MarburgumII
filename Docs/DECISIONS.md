@@ -1642,3 +1642,30 @@ The ADR-099 code was written by a parallel session that stopped before committin
 **Evidence.** All five drives pass on the level (`Saved/CarLaneDrive/20261208T234828Z/server.log`): the right turn (0.51 m at most off the lanes), straight on (0.06 m), the left turn (0.58 m), the signalled junction (held at red, then on), and Stari most and the road off it (0.23 m), all with no impact and at most 13.2 degrees of tilt. With denser points 51,148 of 51,258 points are grounded and 1,820 of 2,012 lanes pass the screen, 86.1 % of lane length (79.3 % before): steps 109, grades 114, cross slopes 72, no ground 94. 1,205 lanes are spawnable. `cargo test` in `tools/lent-ground` passes (64 tests); all 80 `Marburgum.*` tests pass (`Saved/Logs/all-marburgum-adr105.log`).
 
 **Not covered.** Five junctions, one car each, dry, by day, with no other traffic and no players. Many cars, long routes across several junctions, clients watching, wet roads and a packaged server are next. The failing lanes have not been looked at. Live traffic stays off.
+
+## ADR-106 - Right of way at junctions: the lanes say who gives way, and the pilot waits at its line (accepted 2026-12-09)
+
+**Problem.** The 2026-12-07 traffic audit (A-02) found no conflict or right-of-way model: away from a light, two cars on crossing paths through a junction would both drive on, and a left turn under a green crossed oncoming traffic unprotected.
+
+**Decision.**
+
+- **Conflicts and right of way in the lanes file.** `lent-ground car-lanes` gives each connector the connectors through the same junction whose path crosses it, or that join the same lane (`conflicts`). Of those, `yields_to` lists the ones it gives way to:
+  - At a light the phases keep the two apart; within one phase a left turn yields.
+  - Without a light, a `highway=give_way` or `stop` sign within 30 m of the junction on the approach yields.
+  - Then the lesser road yields (motorway down to living street; a link ranks as its road).
+  - Between equal roads the right-hand rule applies (*desno pravilo*: give way to the car coming from the right), and a left turn yields to oncoming traffic.
+  - No two connectors yield to each other; `CarLanes::Problems` checks that, and that each yield is a conflict.
+- **The pilot gives way.** Before the connector it is about to take, it looks at the connectors that one yields to. Another car (traffic or driven by a player) in one of them, or due at it within 4.5 s, makes it stop 1 m before its line. It does the same when its exit lane is blocked at its start by a stopped car, so it does not wait inside the junction. It goes, and stops looking, once it is within 4 m of the line with the way clear, or when it can no longer stop comfortably.
+  - Two cars that both wait are settled after 3 s by `VehicleId`. After 10 s of waiting only for cars that never move, it goes.
+  - A stopped car more than 1.5 m from an approach lane is parked, not queuing.
+
+**Evidence.** The current lanes have 3,516 conflicting pairs, of which 3,169 have a give-way rule; the rest are kept apart by a light's phases or are parallel. `cargo test` in `tools/lent-ground` passes (67 tests, three new for the rules). All 81 `Marburgum.*` tests pass (`Saved/Logs/all-marburgum-adr106.log`). `Marburgum.Vehicles.CarLaneJunction` drives real Lent junctions on flat ground:
+  - Three cars from three sides at once: all through in 11.8 s, never two in conflicting connectors, no impact.
+  - Two give-way pairs arriving together, each car left only its own connector, with names that would win a tie for the car that should wait:
+    - At node 36136494 a straight car waited for a left turn from its right (the other out at 7.9 s, it in at 10.0 s).
+    - At node 36136497 a left turn waited for a left turn from its right.
+    - Neither pair was ever in the junction together, with no impact.
+
+  The five in-level drives still pass (`Saved/CarLaneDrive/20261209T004330Z`).
+
+**Not covered.** `traffic_signals:direction`, `priority_road` tags and turn restrictions (absent from the extract). Pedestrians at junctions. Gap acceptance is a fixed 4.5 s whatever the other car's speed or the turn. Queues longer than one car per approach, and the in-level fixture with more than one car. Live traffic stays off.
