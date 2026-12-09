@@ -44,6 +44,8 @@ pub const MAX_TURN_DEG: f64 = 150.0;
 pub const STRAIGHT_DEG: f64 = 30.0;
 /// Where two roads meet end to end without continuing one another (a width or limit change, a kink).
 pub const DEGREE_TWO_SETBACK_M: f64 = 3.0;
+/// Lane points are at most this far apart, so the ground file follows a road's rise and fall (a bridge's crest).
+pub const MAX_POINT_SPACING_M: f64 = 8.0;
 /// Points along a connector.
 const CONNECTOR_POINTS: usize = 9;
 
@@ -131,6 +133,19 @@ fn offset(line: &[Pt], d: f64) -> Vec<Pt> {
 
 fn round_pt(p: Pt) -> Value {
     json!([(p[0] * 100.0).round() / 100.0, (p[1] * 100.0).round() / 100.0])
+}
+
+/// The polyline with points added so none are more than `max` apart.
+fn densify(line: &[Pt], max: f64) -> Vec<Pt> {
+    let mut out = vec![line[0]];
+    for w in line.windows(2) {
+        let pieces = (dist(w[0], w[1]) / max).ceil().max(1.0) as usize;
+        for k in 1..=pieces {
+            let t = k as f64 / pieces as f64;
+            out.push([w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t]);
+        }
+    }
+    out
 }
 
 /// Distance along a polyline to the point on it nearest p.
@@ -546,7 +561,7 @@ pub fn build(osm: &Osm, restrictions_in: &[Restriction], half: f64) -> Network {
             let line: Vec<Pt> = if along { centre.clone() } else { centre.iter().rev().copied().collect() };
             for i in 0..count {
                 let d = -s.kind.width / 2.0 + (other + i) as f64 * w + w / 2.0;
-                let pts = offset(&line, d);
+                let pts = densify(&offset(&line, d), MAX_POINT_SPACING_M);
                 let (from_node, to_node) = if along { (n0, n1) } else { (n1, n0) };
                 let id = net.lanes.len();
                 net.lanes.push(Lane {
@@ -1125,6 +1140,14 @@ mod tests {
         }
         let c = check(&net);
         assert!(c.dead_ends.is_empty() && c.unreachable.is_empty());
+    }
+
+    #[test]
+    fn lane_points_are_close_enough_to_follow_the_ground() {
+        let net = build(&plus(&[]), &[], 1000.0);
+        for l in &net.lanes {
+            assert!(l.pts.windows(2).all(|w| dist(w[0], w[1]) <= MAX_POINT_SPACING_M + 1e-9), "lane {}", l.id);
+        }
     }
 
     #[test]

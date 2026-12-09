@@ -253,6 +253,28 @@ namespace MarburgumII::CarLanes
         return true;
     }
 
+    FChain FindChain(const FNetwork& Network, ETurn Turn, bool bSignalled, bool bBridge)
+    {
+        TSet<int32> Stopped;
+        for (const FSignal& S : Network.Signals)
+        {
+            if (S.Kind == ESignalKind::Crossing) { continue; }
+            for (const FStop& Stop : S.Stops) { Stopped.Add(Stop.Lane); }
+        }
+        for (const FConnector& C : Network.Connectors)
+        {
+            if (C.Turn != Turn || !IsComfortable(C) || Stopped.Contains(C.From) != bSignalled) { continue; }
+            if (!Network.Lanes.IsValidIndex(C.From) || !Network.Lanes.IsValidIndex(C.To)) { continue; }
+            const FLane& From = Network.Lanes[C.From];
+            const FLane& To = Network.Lanes[C.To];
+            if (!IsSpawnable(From) || !IsSpawnable(To) || (From.bBridge || To.bBridge) != bBridge) { continue; }
+            // The Drava bridges' lanes run their whole length, about 290 m.
+            if (From.LengthM < 40.0 || From.LengthM > (bBridge ? 400.0 : 150.0) || To.LengthM < (bBridge ? 20.0 : 30.0)) { continue; }
+            return { C.From, C.Id, C.To };
+        }
+        return {};
+    }
+
     bool IsComfortable(const FConnector& Connector)
     {
         // A straight connector has no curvature at all (radius -1 in the file).

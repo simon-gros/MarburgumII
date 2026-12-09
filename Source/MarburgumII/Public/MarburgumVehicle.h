@@ -349,6 +349,8 @@ private:
     double LastPhysicsStep = 0.0;
     bool bHasLastVelocity = false;
     double ImpactQuiet = 0.0;
+    /** After spawning, the crash detector is quiet this long while the car settles on its springs (ADR-105). */
+    static constexpr double SpawnSettleSeconds = 1.0;
 
     // Server: the river (water physics volumes), found once.
     TArray<TWeakObjectPtr<APhysicsVolume>> WaterVolumes;

@@ -259,6 +259,10 @@ void AMarburgumVehicle::BeginPlay()
         // A low centre of mass keeps an arcade car from tipping over in a turn it should hold.
         Body->SetCenterOfMass(LocalPointCm(Definition->CentreOfMass));
         Body->SetSimulatePhysics(true);
+        // A car put down a little above the road settles on its springs in its first frames, and the forces the
+        // crash detector subtracts (ADR-096) are not yet the body's: that read as a 1.5-1.8 m/s crash on every car
+        // spawned on the level (ADR-105). The detector starts quiet, as after a crash.
+        ImpactQuiet = SpawnSettleSeconds;
         // The vehicle smoke shrinks the distance a car is sent to players within, so that only the
         // occupants' rule in IsNetRelevantFor keeps it updating for them (ADR-056).
         float NetCullM = 0.f;

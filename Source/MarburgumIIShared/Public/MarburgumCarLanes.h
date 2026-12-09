@@ -121,6 +121,22 @@ namespace MarburgumII::CarLanes
     /** The pilot may drive this connector: long enough to join, and not tighter than a car turns comfortably. */
     MARBURGUMIISHARED_API bool IsComfortable(const FConnector& Connector);
 
+    /** A lane, a connector turning one way and the lane after it. */
+    struct FChain
+    {
+        int32 From = INDEX_NONE;
+        int32 Connector = INDEX_NONE;
+        int32 To = INDEX_NONE;
+        bool IsValid() const { return Connector != INDEX_NONE; }
+    };
+
+    /**
+     * The first chain (by connector id) fit to drive and judge: both lanes spawnable, the connector comfortable and
+     * turning this way, the first lane 40-150 m (400 m for a bridge) and the next at least 30 m (20 m) long. bSignalled: the first lane is stopped by
+     * a junction light (or is not). bBridge: one of the two lanes is a bridge (or neither is).
+     */
+    MARBURGUMIISHARED_API FChain FindChain(const FNetwork& Network, ETurn Turn, bool bSignalled = false, bool bBridge = false);
+
     /**
      * A lane traffic may be put on: drivable through, in the main network, on the paving (where that was checked) and not
      * failed by the in-level screen.

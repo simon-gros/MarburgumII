@@ -41,37 +41,6 @@ namespace MarburgumCarLanesTests
         return true;
     }
 
-    /** A real lane, a connector turning this way and the lane after it, all fit to drive. */
-    struct FChain
-    {
-        int32 From = INDEX_NONE;
-        int32 Connector = INDEX_NONE;
-        int32 To = INDEX_NONE;
-    };
-
-    bool IsStopped(const FNetwork& Network, int32 Lane)
-    {
-        for (const FSignal& S : Network.Signals)
-        {
-            if (S.Kind != ESignalKind::Crossing && S.Stops.ContainsByPredicate([Lane](const FStop& Stop) { return Stop.Lane == Lane; })) { return true; }
-        }
-        return false;
-    }
-
-    FChain FindChain(const FNetwork& Network, ETurn Turn, bool bSignalled = false)
-    {
-        for (const FConnector& C : Network.Connectors)
-        {
-            if (C.Turn != Turn || !IsComfortable(C) || IsStopped(Network, C.From) != bSignalled) { continue; }
-            const FLane& From = Network.Lanes[C.From];
-            const FLane& To = Network.Lanes[C.To];
-            if (!IsSpawnable(From) || !IsSpawnable(To) || From.bBridge || To.bBridge) { continue; }
-            if (From.LengthM < 40.0 || From.LengthM > 150.0 || To.LengthM < 30.0) { continue; }
-            return { C.From, C.Id, C.To };
-        }
-        return {};
-    }
-
     class FDriveChain final : public IAutomationLatentCommand
     {
     public:
