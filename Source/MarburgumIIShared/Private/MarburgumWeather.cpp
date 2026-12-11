@@ -864,7 +864,7 @@ namespace MarburgumII::Weather
 
     FString Summary(const FString& State, const double TemperatureC, const double Wetness, const double SnowDepthM)
     {
-        FString Text = FString::Printf(TEXT("%s  \u00B7  %d \u00B0C"), *StateLabel(State), FMath::RoundToInt(TemperatureC));
+        FString Text = FString::Printf(TEXT("%s  \u00B7  %d \u00B0C"), *StateLabel(State), FMath::RoundToInt32(TemperatureC));
         if (SnowDepthM >= 0.01)
         {
             Text += TEXT("  \u00B7  snow lying");

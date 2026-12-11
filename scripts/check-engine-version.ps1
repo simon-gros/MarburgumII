@@ -4,7 +4,7 @@ param([string]$EngineRoot = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 
 if (-not $EngineRoot) {
-    [Console]::Error.WriteLine('Usage: $env:UE_ROOT = "D:\path\to\UnrealEngine-5.8.4"; scripts\check-engine-version.ps1 [engine_root]')
+    [Console]::Error.WriteLine('Usage: $env:UE_ROOT = "D:\path\to\UnrealEngine-5.9.0"; scripts\check-engine-version.ps1 [engine_root]')
     exit 2
 }
 $versionFile = Join-Path $EngineRoot 'Engine\Build\Build.version'

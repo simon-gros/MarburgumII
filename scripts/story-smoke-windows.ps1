@@ -28,7 +28,7 @@ $port = 27731; if ($env:MB2_STORY_PORT) { $port = [int]$env:MB2_STORY_PORT }
 $map = '/Game/World/lent'
 $key = "mb2s-t$(Get-UnixSeconds)$(Get-Random -Maximum 32768)"
 $other = "mb2s-o$(Get-UnixSeconds)$(Get-Random -Maximum 32768)"
-if ($Mode -eq 'editor' -and -not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.8.4 installation root.' }
+if ($Mode -eq 'editor' -and -not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.9.0 installation root.' }
 if ($port -eq 7777 -or $port -eq 17777) { Exit-Usage "Port $port is the owner's playtest; pick another MB2_STORY_PORT." }
 $targets = Resolve-SmokeTargets $Mode $usage
 $wall = 1200; if ($env:MB2_CLIENT_WALL_SECONDS) { $wall = [int]$env:MB2_CLIENT_WALL_SECONDS }

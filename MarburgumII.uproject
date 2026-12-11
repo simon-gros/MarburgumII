@@ -1,8 +1,8 @@
 {
   "FileVersion": 3,
-  "EngineAssociation": "5.8",
+  "EngineAssociation": "5.9",
   "Category": "Games",
-  "Description": "Magna Raedarum: Marburgum II — MMORPG-first Unreal Engine 5.8.4",
+  "Description": "Magna Raedarum: Marburgum II — MMORPG-first Unreal Engine 5.9.0",
   "Modules": [
     {
       "Name": "MarburgumII",
@@ -38,6 +38,10 @@
   "Plugins": [
     {
       "Name": "AESGCMHandlerComponent",
+      "Enabled": true
+    },
+    {
+      "Name": "Cascade",
       "Enabled": true
     },
     {

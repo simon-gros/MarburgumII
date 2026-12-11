@@ -39,7 +39,7 @@ void UMarburgumPlaceRouteWalker::OnWorldBeginPlay(UWorld& InWorld)
         return;
     }
     UE_LOG(LogMarburgumNet, Log, TEXT("MB2PLACE role=server event=route_armed stops=%d dwell_s=%.1f"),
-        UE_ARRAY_COUNT(MarburgumII::PlaceRoute::Stops), MarburgumII::PlaceRoute::DwellSeconds);
+        static_cast<int32>(UE_ARRAY_COUNT(MarburgumII::PlaceRoute::Stops)), MarburgumII::PlaceRoute::DwellSeconds);
     // The named areas the place is checked against first, for reading the route's results.
     for (TActorIterator<AMarburgumArea> It(&InWorld); It; ++It)
     {

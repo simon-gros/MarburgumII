@@ -2,11 +2,12 @@
 # The Epic Games Launcher engine builds only the Editor target ("Server targets are not currently supported from
 # this engine distribution"), so packaging needs the engine built from Epic's GitHub release tag.
 #
-# Usage: scripts\source-engine-windows.ps1 -EngineRoot D:\UE-Source\UE_5.8.4 [-Clone] [-Force]
+# Usage: scripts\source-engine-windows.ps1 -EngineRoot D:\UE-Source\UE_5.9.0 [-Clone] [-Force]
 #   -Clone  shallow-clone the pinned release tag into -EngineRoot first (needs GitHub access to EpicGames/UnrealEngine)
 #   -Force  redo every step, not only the unfinished ones
 #
-# Steps (each logged under <EngineRoot>\..\mb2-engine-logs, finished steps skipped on a rerun):
+# Steps (each logged under <EngineRoot>\..\mb2-engine-logs\<EngineRoot leaf>, finished steps skipped on a rerun;
+# one log folder per engine root, so another engine's finished steps are never taken for this one's):
 #   1. GitDependencies (no elevated redistributables: install the VC++ redistributable once yourself)
 #   2. the local patches below, idempotent
 #   3. the MSVC toolset pin in Engine\Saved\UnrealBuildTool\BuildConfiguration.xml
@@ -30,7 +31,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $uproject = Join-Path $repoRoot 'MarburgumII.uproject'
 $pin = (Get-Content -LiteralPath (Join-Path $repoRoot '.unreal-engine-version') -Raw).Trim()
 $tag = "$pin-release"
-$logs = Join-Path (Split-Path -Parent $EngineRoot) 'mb2-engine-logs'
+$logs = Join-Path (Join-Path (Split-Path -Parent $EngineRoot) 'mb2-engine-logs') (Split-Path -Leaf $EngineRoot)
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $progress = Join-Path $logs 'progress.log'
 

@@ -1,10 +1,10 @@
 # Drives the car lane network on the Lent level itself (ADR-105): a dedicated editor server with -MB2CarLaneDrive puts a
 # few real junctions up as routes at the lanes' ground-file heights, drives a Golf through each and exits 0 if all passed.
-# Usage: $env:UE_ROOT = 'D:\UE-Source\UE_5.8.4'; scripts\car-lane-drive-windows.ps1 [-TimeoutSeconds 900]
+# Usage: $env:UE_ROOT = 'D:\UE-Source\UE_5.9.0'; scripts\car-lane-drive-windows.ps1 [-TimeoutSeconds 900]
 param([int]$TimeoutSeconds = 900)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (-not $env:UE_ROOT) { [Console]::Error.WriteLine('Set UE_ROOT to your Unreal Engine 5.8.4 root.'); exit 2 }
+if (-not $env:UE_ROOT) { [Console]::Error.WriteLine('Set UE_ROOT to your Unreal Engine 5.9.0 root.'); exit 2 }
 $editor = Join-Path $env:UE_ROOT 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $outDir = Join-Path $repoRoot ('Saved\CarLaneDrive\' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null

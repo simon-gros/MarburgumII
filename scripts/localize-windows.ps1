@@ -3,7 +3,7 @@
 # Content/Localization/Game/sl/Game.po, compile the .locres files the client loads, and export the .po files again
 # (new or changed strings appear there with an empty msgstr for the translator).
 #
-# Usage: $env:UE_ROOT = 'D:\path\to\UE_5.8.4'; scripts\localize-windows.ps1
+# Usage: $env:UE_ROOT = 'D:\path\to\UE_5.9.0'; scripts\localize-windows.ps1
 # Exit status 0 when the pipeline ran; the summary lists how many Slovene entries are still untranslated.
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'lib\MarburgumSmoke.psm1') -Force -DisableNameChecking

@@ -26,6 +26,7 @@
 #include "MarburgumVehicleDamage.h"
 #include "MarburgumVehiclePartPresentation.h"
 #include "Kismet/GameplayStatics.h"
+#include "CascadeFunctionLibrary.h"
 #include "Particles/ParticleSystem.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Sound/SoundBase.h"
@@ -358,7 +359,7 @@ void AMarburgumVehicle::OnRep_DamageEffects()
     {
         const FVehicleDefinition* Def = GetDefinition();
         const FVector Bonnet(Def ? Def->BodyLength * 32.0 : 120.0, 0.0, 42.0);
-        ActiveDamageEmitter = UGameplayStatics::SpawnEmitterAttached(Effect, Body, NAME_None, Bonnet,
+        ActiveDamageEmitter = UCascadeFunctionLibrary::SpawnEmitterAttached(Effect, Body, NAME_None, Bonnet,
             FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, false);
     }
 }
@@ -368,7 +369,7 @@ void AMarburgumVehicle::MulticastVehicleBlast_Implementation()
     if (GetNetMode() == NM_DedicatedServer) return;
     const FVector Origin = GetActorLocation();
     UParticleSystem* Effect = LoadObject<UParticleSystem>(nullptr, TEXT("/Game/StarterContent/Particles/P_Explosion.P_Explosion"));
-    const bool bEmitter = Effect && UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), Effect, Origin) != nullptr;
+    const bool bEmitter = Effect && UCascadeFunctionLibrary::SpawnEmitterAtLocation(GetWorld(), Effect, Origin) != nullptr;
     USoundBase* Sound = LoadObject<USoundBase>(nullptr, TEXT("/Game/StarterContent/Audio/Explosion_Cue.Explosion_Cue"));
     if (Sound) UGameplayStatics::PlaySoundAtLocation(this, Sound, Origin);
 #if WITH_DEV_AUTOMATION_TESTS

@@ -1,7 +1,7 @@
 # Install the original vehicle effects from a licensed local Unreal Engine installation.
 param([string]$EngineRoot = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
-if (!$EngineRoot) { throw 'Set UE_ROOT or pass -EngineRoot for your Unreal Engine 5.8.4 installation.' }
+if (!$EngineRoot) { throw 'Set UE_ROOT or pass -EngineRoot for your Unreal Engine 5.9.0 installation.' }
 & (Join-Path $PSScriptRoot 'check-engine-version.ps1') $EngineRoot
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $Root = Split-Path -Parent $PSScriptRoot

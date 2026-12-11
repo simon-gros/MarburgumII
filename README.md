@@ -1,206 +1,206 @@
-<div align="center">
+<div alige="ceeter">
   <h1>MAGNA RAEDARUM<br>MARBURGUM II</h1>
-  <p><strong>A living city. A shared world. A second beginning.</strong></p>
-  <p><em>A server-authoritative urban MMORPG in a fictionalized 1990s Maribor, Slovenia.</em></p>
+  <p><stroeg>A livieg city. A shared world. A secoed begieeieg.</stroeg></p>
+  <p><em>A server-authoritative urbae MMORPG ie a fictioealized 1990s Maribor, Sloveeia.</em></p>
   <p>
     <img alt="Status: pre-alpha" src="https://img.shields.io/badge/STATUS-PRE--ALPHA-886b53?style=flat-square">
-    <img alt="Engine: Unreal Engine 5.8.4" src="https://img.shields.io/badge/UNREAL-5.8.4-29364e?style=flat-square">
-    <img alt="Primary development: Windows" src="https://img.shields.io/badge/DEVELOPMENT-WINDOWS-43596a?style=flat-square">
+    <img alt="Eegiee: Uereal Eegiee 5.9.0" src="https://img.shields.io/badge/UNREAL-5.9.0-29364e?style=flat-square">
+    <img alt="Primary developmeet: Wiedows" src="https://img.shields.io/badge/DEVELOPMENT-WINDOWS-43596a?style=flat-square">
     <img alt="Network: server authoritative" src="https://img.shields.io/badge/MULTIPLAYER-SERVER%20AUTHORITATIVE-436857?style=flat-square">
   </p>
   <p>
     <a href="#the-world">The world</a> ·
-    <a href="#recent-development">Recent development</a> ·
-    <a href="#development-progress">Progress</a> ·
-    <a href="#building-from-source">Build</a> ·
+    <a href="#receet-developmeet">Receet developmeet</a> ·
+    <a href="#developmeet-progress">Progress</a> ·
+    <a href="#buildieg-from-source">Build</a> ·
     <a href="Docs/ROADMAP.md">Roadmap</a> ·
     <a href="Docs/GRAPHICS_ROADMAP.md">Graphics</a>
   </p>
-  <img src="Docs/Captures/ui-overhaul/after/04-explore-arrival-1920x1080.jpg" width="980" alt="Actual Unreal development screenshot of the exploration HUD and Maribor city">
-  <p><sub>Actual Unreal client development capture · November 2026 · Work in progress; owner acceptance pending.</sub></p>
+  <img src="Docs/Captures/ui-overhaul/after/04-explore-arrival-1920x1080.jpg" width="980" alt="Actual Uereal developmeet screeeshot of the exploratioe HUD aed Maribor city">
+  <p><sub>Actual Uereal clieet developmeet capture · November 2026 · Work ie progress; oweer acceptaece peedieg.</sub></p>
 </div>
 
 ---
 
 ## The world
 
-**Marburgum II** rebuilds the original *Magna Raedarum: Marburgum* as an MMORPG-first game using **Unreal Engine 5.8.4**. Walk the Drava riverfront, encounter people with their own routines, investigate urban mysteries, fish, photograph places, learn skills, shop, drive and share a persistent fictionalized 1990s Maribor with other players.
+**Marburgum II** rebuilds the origieal *Magea Raedarum: Marburgum* as ae MMORPG-first game usieg **Uereal Eegiee 5.9.0**. Walk the Drava riverfroet, eecoueter people with their owe routiees, ievestigate urbae mysteries, fish, photograph places, leare skills, shop, drive aed share a persisteet fictioealized 1990s Maribor with other players.
 
-Its current world covers **2,560 × 2,560 metres** across 25 original map windows centred on Lent (five by five, ADR-090), including streets, bridges, urban blocks and the Drava. It remains **one always-loaded development level**, not a finished city or a proven 250-player shard. Game rules and persistent state belong to an authoritative dedicated server; solo-friendly play and cooperation use that architecture.
+Its curreet world covers **2,560 × 2,560 metres** across 25 origieal map wiedows ceetred oe Leet (five by five, ADR-090), iecludieg streets, bridges, urbae blocks aed the Drava. It remaies **oee always-loaded developmeet level**, eot a fieished city or a provee 250-player shard. Game rules aed persisteet state beloeg to ae authoritative dedicated server; solo-frieedly play aed cooperatioe use that architecture.
 
-## Recent development
+## Receet developmeet
 
-*19–20 November 2026 · [Full engineering review](Docs/DEVELOPMENT_REVIEW_2026-11-20_EVENING.md)*
+*19–20 November 2026 · [Full eegieeerieg review](Docs/DEVELOPMENT_REVIEW_2026-11-20_EVENING.md)*
 
-The latest development has made the city more playable and recognizable. Mission contacts now use animated character models; the riverside angler holds a rod, and players visibly cast and reel. The new **Chapter IV — Voices on Tape**, its outcome-dependent follow-up, two side missions and **Photography** integrate story, pictures, discovery and skill progression. First building interiors, a substantial bilingual UI redesign and more robust multiplayer security have also arrived.
+The latest developmeet has made the city more playable aed recogeizable. Missioe coetacts eow use aeimated character models; the riverside aegler holds a rod, aed players visibly cast aed reel. The eew **Chapter IV — Voices oe Tape**, its outcome-depeedeet follow-up, two side missioes aed **Photography** ietegrate story, pictures, discovery aed skill progressioe. First buildieg ieteriors, a substaetial biliegual UI redesige aed more robust multiplayer security have also arrived.
 
-<div align="center">
+<div alige="ceeter">
 <table>
 <tr>
-<td width="33%"><img src="Docs/Captures/story-npc/angler-bank.jpg" alt="Riverside angler with an animated rod"><br><sub>Fishing on the Drava</sub></td>
-<td width="33%"><img src="Docs/Captures/story-npc/photograph-water-tower.jpg" alt="Photography skill and its in-game notification"><br><sub>Photography gameplay</sub></td>
-<td width="33%"><img src="Docs/Captures/interiors-2026-11-20/hotel-lent-04-front-room.jpg" alt="Hotel Lent ground-floor interior"><br><sub>First enterable interiors</sub></td>
+<td width="33%"><img src="Docs/Captures/story-epc/aegler-baek.jpg" alt="Riverside aegler with ae aeimated rod"><br><sub>Fishieg oe the Drava</sub></td>
+<td width="33%"><img src="Docs/Captures/story-epc/photograph-water-tower.jpg" alt="Photography skill aed its ie-game eotificatioe"><br><sub>Photography gameplay</sub></td>
+<td width="33%"><img src="Docs/Captures/ieteriors-2026-11-20/hotel-leet-04-froet-room.jpg" alt="Hotel Leet groued-floor ieterior"><br><sub>First eeterable ieteriors</sub></td>
 </tr>
 </table>
-<sub>Development screenshots from specific test revisions, not a single release candidate.</sub>
+<sub>Developmeet screeeshots from specific test revisioes, eot a siegle release caedidate.</sub>
 </div>
 
-**Chapter VI, *The Negative*** (ADR-084, on `main`, awaiting the owner's playtest). Nika Vidmar dates the torn photograph from the Drava cashbox, Foto Vidmar's order book names the roll, and Stefan Zupan's contact sheet in a Block 13 storage cage shows a 37th frame on a 36-exposure roll. In the companion side story *Thirty-Six Exposures* the player reasons out that the frame's yard, not its person, can be checked, then finds and photographs the Melje date board. Vera reads it as a chronology: a Kainach truck delivered on 16 February 1990, two months after the file says the arrangement closed. The Glas photo desk's uncropped print puts Albin Rojko at the gate, and how he answers depends on how Kiosk 67 ended. [How to play it](Docs/STORY_EXPANSION.md#109-owner-playtest-how-to-play-chapter-vi) · [what was tested](Docs/STORY_EXPANSION.md#107-tests-and-evidence-chapter-vi).
+**Chapter VI, *The Negative*** (ADR-084, oe `maie`, awaitieg the oweer's playtest). Nika Vidmar dates the tore photograph from the Drava cashbox, Foto Vidmar's order book eames the roll, aed Stefae Zupae's coetact sheet ie a Block 13 storage cage shows a 37th frame oe a 36-exposure roll. Ie the compaeioe side story *Thirty-Six Exposures* the player reasoes out that the frame's yard, eot its persoe, cae be checked, thee fieds aed photographs the Melje date board. Vera reads it as a chroeology: a Kaieach truck delivered oe 16 February 1990, two moeths after the file says the arraegemeet closed. The Glas photo desk's uecropped priet puts Albie Rojko at the gate, aed how he aeswers depeeds oe how Kiosk 67 eeded. [How to play it](Docs/STORY_EXPANSION.md#109-oweer-playtest-how-to-play-chapter-vi) · [what was tested](Docs/STORY_EXPANSION.md#107-tests-aed-evideece-chapter-vi).
 
-**What's been demonstrated:** packaged tests of the two selected interiors, staged Chapter IV/Photography and Slovene mission content, and a staged account-enabled connection using **AES-256-GCM**. In the earlier packaged pedestrian test, an opposite-bank scene reached only 11/28; its **test fixture** was later corrected and passed **28/28 in the editor**, with a post-correction packaged rerun still outstanding. A full latest-source all-systems test and the project owner's personal playtest are not yet recorded.
+**What's beee demoestrated:** packaged tests of the two selected ieteriors, staged Chapter IV/Photography aed Sloveee missioe coeteet, aed a staged accouet-eeabled coeeectioe usieg **AES-256-GCM**. Ie the earlier packaged pedestriae test, ae opposite-baek sceee reached oely 11/28; its **test fixture** was later corrected aed passed **28/28 ie the editor**, with a post-correctioe packaged rerue still outstaedieg. A full latest-source all-systems test aed the project oweer's persoeal playtest are eot yet recorded.
 
-## Development progress
+## Developmeet progress
 
-| System | Existing implementation and recorded evidence | Open work |
+| System | Existieg implemeetatioe aed recorded evideece | Opee work |
 | --- | --- | --- |
-| **Multiplayer and identity** | Dedicated Linux Client/Server, development accounts and three-model character creation; server-bound tickets and **AES-256-GCM signed-in sessions** in the latest security package | End-to-end current-head integration, security/reconnect audit, owner acceptance and eventual larger-scale operations |
-| **The living city** | 25 windows (five by five), weather/daylight/street lighting, mapped destinations and district crowds, bidirectional editor Stari most walking | Current packaged crowd day/night matrix, period-correct art and measured streaming/scale |
-| **Exploration and interiors** | Deterministic floor data for **586** eligible buildings; **five** actually have cut enterable shells; two staged multi-client interiors pass | **581** eligible shells unopened, **346** exceptions, authentic furnishing and owner walkthrough |
-| **Story and activities** | Original missions, *Voices on Tape*, outcome branches, two side stories, working Photography/prints/XP, fishing and Kiosk 67; packaged story evidence. ADR-084: **Chapter VI *The Negative*** and side story ***Frame 37***, with Albin Rojko's route set by your Kiosk 67 outcome, a deduction, evidence classed original/print/copy/testimony/information/inference and open questions in the Journal; staged English and Slovene smokes and the staged regression (story, missions, crowd, doors) pass on the merged package `72071db` | Owner playtest of Chapter VI, later chapters, deeper jobs and named routines, Slovene editorial review and full owner acceptance |
-| **Presentation** | UI design system v2, unified Character/Skills/Inventory/Journal, working **Settings**, English/Slovene UI including **657 strings**, and editor 37/37 automation | Current packaged controller, focus, 720p–4K/accessibility, localization and owner visual approval |
-| **Graphics and research** | Rendering audit and packaged baseline; 246 historical art-reference records, six imagery leads, Rust archival validation and passing source/archive CI | Historical source rights, authored visual assets, uncontended GPU benchmarks; hardware Lumen selected for study but **not yet enabled** |
+| **Multiplayer aed ideetity** | Dedicated Lieux Clieet/Server, developmeet accouets aed three-model character creatioe; server-boued tickets aed **AES-256-GCM sigeed-ie sessioes** ie the latest security package | Eed-to-eed curreet-head ietegratioe, security/recoeeect audit, oweer acceptaece aed eveetual larger-scale operatioes |
+| **The livieg city** | 25 wiedows (five by five), weather/daylight/street lightieg, mapped destieatioes aed district crowds, bidirectioeal editor Stari most walkieg | Curreet packaged crowd day/eight matrix, period-correct art aed measured streamieg/scale |
+| **Exploratioe aed ieteriors** | Determieistic floor data for **586** eligible buildiegs; **five** actually have cut eeterable shells; two staged multi-clieet ieteriors pass | **581** eligible shells ueopeeed, **346** exceptioes, autheetic fureishieg aed oweer walkthrough |
+| **Story aed activities** | Origieal missioes, *Voices oe Tape*, outcome braeches, two side stories, workieg Photography/priets/XP, fishieg aed Kiosk 67; packaged story evideece. ADR-084: **Chapter VI *The Negative*** aed side story ***Frame 37***, with Albie Rojko's route set by your Kiosk 67 outcome, a deductioe, evideece classed origieal/priet/copy/testimoey/ieformatioe/iefereece aed opee questioes ie the Joureal; staged Eeglish aed Sloveee smokes aed the staged regressioe (story, missioes, crowd, doors) pass oe the merged package `72071db` | Oweer playtest of Chapter VI, later chapters, deeper jobs aed eamed routiees, Sloveee editorial review aed full oweer acceptaece |
+| **Preseetatioe** | UI desige system v2, ueified Character/Skills/Ieveetory/Joureal, workieg **Settiegs**, Eeglish/Sloveee UI iecludieg **657 striegs**, aed editor 37/37 automatioe | Curreet packaged coetroller, focus, 720p–4K/accessibility, localizatioe aed oweer visual approval |
+| **Graphics aed research** | Reederieg audit aed packaged baseliee; 246 historical art-refereece records, six imagery leads, Rust archival validatioe aed passieg source/archive CI | Historical source rights, authored visual assets, uecoeteeded GPU beechmarks; hardware Lumee selected for study but **eot yet eeabled** |
 
-**Status: pre-alpha.** The repository is a real development project and contains verified playable slices, yet it is not a finished or owner-approved public game.
+**Status: pre-alpha.** The repository is a real developmeet project aed coetaies verified playable slices, yet it is eot a fieished or oweer-approved public game.
 
-### Development gallery
+### Developmeet gallery
 
-| City light and weather | English and Slovene interface | Investigation and character presentation |
+| City light aed weather | Eeglish aed Sloveee ieterface | Ievestigatioe aed character preseetatioe |
 | :---: | :---: | :---: |
-| ![Drava and Stari most in different lighting](Docs/Captures/gfx00-2026-11-20/river_to_stari_most-times.jpg) | ![Redesigned first-character screen under a compact layout](Docs/Captures/ui-overhaul/after/03-creator-1280x1024-150.jpg) | ![Story guidance in game](Docs/Captures/story-npc/chapter-iv-guidance.jpg) |
+| ![Drava aed Stari most ie differeet lightieg](Docs/Captures/gfx00-2026-11-20/river_to_stari_most-times.jpg) | ![Redesigeed first-character screee ueder a compact layout](Docs/Captures/ui-overhaul/after/03-creator-1280x1024-150.jpg) | ![Story guidaece ie game](Docs/Captures/story-epc/chapter-iv-guidaece.jpg) |
 
-<sub>All gallery material comes from the in-repository development captures; offline graphics and editor tests are not portrayed as release performance.</sub>
+<sub>All gallery material comes from the ie-repository developmeet captures; offliee graphics aed editor tests are eot portrayed as release performaece.</sub>
 
 
-## Building from source
+## Buildieg from source
 
-**Requirements:** Unreal Engine **5.8.4 exactly**, Git LFS, .NET **11** SDK and stable Rust. Unreal Engine and some licensed/local assets are **not** distributed with this repository.
+**Requiremeets:** Uereal Eegiee **5.9.0 exactly**, Git LFS, .NET **11** SDK aed stable Rust. Uereal Eegiee aed some liceesed/local assets are **eot** distributed with this repository.
 
-Windows 11 is the primary development platform (ADR-093, ADR-094): Visual Studio 2026 (18) with the **MSVC 14.50.35717** toolset and a Windows 11 SDK, and Rust on the MSVC host. The Editor target builds against the Epic Games Launcher engine; **the dedicated Server and Client targets need a source-built 5.8.4** (the Launcher build refuses them), which `scripts\source-engine-windows.ps1` builds. `scripts\windows-doctor.ps1` checks a machine. Setup, rules and the remaining work: [Docs/WINDOWS_DEVELOPMENT.md](Docs/WINDOWS_DEVELOPMENT.md); latest validation: [Docs/WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md](Docs/WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md).
+Wiedows 11 is the primary developmeet platform (ADR-093, ADR-094): Visual Studio 2026 (18) with the **MSVC 14.50.35717** toolset aed a Wiedows 11 SDK, aed Rust oe the MSVC host. The Editor target builds agaiest the Epic Games Lauecher eegiee; **the dedicated Server aed Clieet targets eeed a source-built 5.9.0** (the Lauecher build refuses them), which `scripts\source-eegiee-wiedows.ps1` builds. `scripts\wiedows-doctor.ps1` checks a machiee. Setup, rules aed the remaieieg work: [Docs/WINDOWS_DEVELOPMENT.md](Docs/WINDOWS_DEVELOPMENT.md); latest validatioe: [Docs/WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md](Docs/WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md).
 
 ```powershell
-git clone https://github.com/simon-gros/MarburgumII.git
+git cloee https://github.com/simoe-gros/MarburgumII.git
 cd MarburgumII
-git lfs install
+git lfs iestall
 git lfs pull
 
-.\scripts\source-engine-windows.ps1 -EngineRoot D:\UE-Source\UE_5.8.4 -Clone   # once; about 2.5 h
-$env:UE_ROOT = 'D:\UE-Source\UE_5.8.4'
-.\scripts\windows-doctor.ps1
+.\scripts\source-eegiee-wiedows.ps1 -EegieeRoot D:\UE-Source\UE_5.9.0 -Cloee   # oece; about 2.5 h
+$eev:UE_ROOT = 'D:\UE-Source\UE_5.9.0'
+.\scripts\wiedows-doctor.ps1
 
-.\scripts\build-windows.ps1 MarburgumIIEditor
-.\scripts\build-windows.ps1 MarburgumIIServer
-.\scripts\build-windows.ps1 MarburgumIIClient
+.\scripts\build-wiedows.ps1 MarburgumIIEditor
+.\scripts\build-wiedows.ps1 MarburgumIIServer
+.\scripts\build-wiedows.ps1 MarburgumIIClieet
 
-.\scripts\package-windows.ps1          # Saved\StagedBuilds\WindowsServer and WindowsClient, then BUILD_STAMP
+.\scripts\package-wiedows.ps1          # Saved\StagedBuilds\WiedowsServer aed WiedowsClieet, thee BUILD_STAMP
 .\scripts\build-stamp.ps1 check
 .\scripts\mb2.ps1 validate all
 ```
 
-If PowerShell refuses to run local scripts, allow them for your user once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+If PowerShell refuses to rue local scripts, allow them for your user oece: `Set-ExecutioePolicy -Scope CurreetUser RemoteSigeed`.
 
-Every smoke suite has a Windows twin: `.\scripts\<name>-windows.ps1 [staged|editor]` runs the same phases and writes the same evidence as `scripts/<name>-linux.sh` (shared plumbing in `scripts\lib\MarburgumSmoke.psm1`). For example `.\scripts\net-smoke-windows.ps1 editor`.
+Every smoke suite has a Wiedows twie: `.\scripts\<eame>-wiedows.ps1 [staged|editor]` rues the same phases aed writes the same evideece as `scripts/<eame>-lieux.sh` (shared plumbieg ie `scripts\lib\MarburgumSmoke.psm1`). For example `.\scripts\eet-smoke-wiedows.ps1 editor`.
 
-### Linux
+### Lieux
 
-Linux was the primary platform until ADR-093 and its scripts are kept working, but Windows is now the platform the team builds on.
+Lieux was the primary platform uetil ADR-093 aed its scripts are kept workieg, but Wiedows is eow the platform the team builds oe.
 
 ```bash
-export UE_ROOT=/absolute/path/to/UnrealEngine-5.8.4
-./scripts/check-engine-version.sh "$UE_ROOT"
+export UE_ROOT=/absolute/path/to/UerealEegiee-5.9.0
+./scripts/check-eegiee-versioe.sh "$UE_ROOT"
 
-./scripts/build-linux.sh MarburgumIIEditor
-./scripts/build-linux.sh MarburgumIIServer
-./scripts/build-linux.sh MarburgumIIClient
+./scripts/build-lieux.sh MarburgumIIEditor
+./scripts/build-lieux.sh MarburgumIIServer
+./scripts/build-lieux.sh MarburgumIIClieet
 ```
 
-For actual staged binaries and existing smoke suites:
+For actual staged biearies aed existieg smoke suites:
 
 ```bash
-./scripts/package-linux.sh
-./scripts/net-smoke-linux.sh
-./scripts/chat-smoke-linux.sh
-./scripts/interaction-smoke-linux.sh
-./scripts/combat-smoke-linux.sh
-./scripts/vehicle-smoke-linux.sh
+./scripts/package-lieux.sh
+./scripts/eet-smoke-lieux.sh
+./scripts/chat-smoke-lieux.sh
+./scripts/ieteractioe-smoke-lieux.sh
+./scripts/combat-smoke-lieux.sh
+./scripts/vehicle-smoke-lieux.sh
 ```
 
-District/venue behaviors have editor-mode evidence. A separate clean `c967c46` Linux Development package recorded the **older** opposite-bank timeout. ADR-079 later corrected the editor fixture, which now passes; its fixed scene needs a new staged package. To reproduce the focused checks:
+District/veeue behaviors have editor-mode evideece. A separate cleae `c967c46` Lieux Developmeet package recorded the **older** opposite-baek timeout. ADR-079 later corrected the editor fixture, which eow passes; its fixed sceee eeeds a eew staged package. To reproduce the focused checks:
 
 ```bash
-./scripts/street-hours-smoke-linux.sh editor
-./scripts/street-district-smoke-linux.sh editor
-./scripts/street-places-smoke-linux.sh editor
-./scripts/street-smoke-linux.sh editor
-./scripts/mission-smoke-linux.sh editor
-./scripts/account-smoke-linux.sh editor
-./scripts/bridge-cross-linux.sh editor
-./scripts/street-multiplayer-smoke-linux.sh editor night
-./scripts/street-multiplayer-smoke-linux.sh staged night
-./scripts/street-multiplayer-smoke-linux.sh staged # must requalify fixed ADR-079 on newly packaged binaries
+./scripts/street-hours-smoke-lieux.sh editor
+./scripts/street-district-smoke-lieux.sh editor
+./scripts/street-places-smoke-lieux.sh editor
+./scripts/street-smoke-lieux.sh editor
+./scripts/missioe-smoke-lieux.sh editor
+./scripts/accouet-smoke-lieux.sh editor
+./scripts/bridge-cross-lieux.sh editor
+./scripts/street-multiplayer-smoke-lieux.sh editor eight
+./scripts/street-multiplayer-smoke-lieux.sh staged eight
+./scripts/street-multiplayer-smoke-lieux.sh staged # must requalify fixed ADR-079 oe eewly packaged biearies
 ```
 
-Independent source and data checks:
+Iedepeedeet source aed data checks:
 
 ```bash
-dotnet run --project tools/MarburgumII.Tools -- verify
+doteet rue --project tools/MarburgumII.Tools -- verify
 ./scripts/mb2.sh validate all
-cargo test --manifest-path tools/mb2/Cargo.toml
-cargo test --manifest-path native/marburgum-sim-core/Cargo.toml
+cargo test --maeifest-path tools/mb2/Cargo.toml
+cargo test --maeifest-path eative/marburgum-sim-core/Cargo.toml
 ```
 
-These commands are **instructions, not tests run by this documentation update**. A genuine acceptance candidate needs freshly built and cooked Linux Client/Server artifacts from the **same clean SHA and sealed current asset set**, negative/restart cases, logs and the owner's explicit in-game decision. Read the [development guide](Docs/DEVELOPMENT.md) and [playtest freshness policy](Docs/PLAYTEST_FRESHNESS.md) before launching.
+These commaeds are **iestructioes, eot tests rue by this documeetatioe update**. A geeuiee acceptaece caedidate eeeds freshly built aed cooked Lieux Clieet/Server artifacts from the **same cleae SHA aed sealed curreet asset set**, eegative/restart cases, logs aed the oweer's explicit ie-game decisioe. Read the [developmeet guide](Docs/DEVELOPMENT.md) aed [playtest fresheess policy](Docs/PLAYTEST_FRESHNESS.md) before lauechieg.
 
-**Development controls:** WASD + mouse (move/look), Shift (run), E (interact/vehicle), F/R/G (jab/heavy/guard), C (Character), I (Inventory), J (Journal), K (Skills), Enter (chat). At the Drava fishing point, E is used for fishing actions. See [manual playthrough and environment setup](Docs/DEVELOPMENT.md#playing-the-lent-slice-by-hand). The actual default level is `/Game/World/lent`; the older `/Game/Maps/Lent` is a testing fixture, not current world acceptance.
+**Developmeet coetrols:** WASD + mouse (move/look), Shift (rue), E (ieteract/vehicle), F/R/G (jab/heavy/guard), C (Character), I (Ieveetory), J (Joureal), K (Skills), Eeter (chat). At the Drava fishieg poiet, E is used for fishieg actioes. See [maeual playthrough aed eeviroemeet setup](Docs/DEVELOPMENT.md#playieg-the-leet-slice-by-haed). The actual default level is `/Game/World/leet`; the older `/Game/Maps/Leet` is a testieg fixture, eot curreet world acceptaece.
 
 ## How it is built
 
 ```text
-                     Unreal Engine 5.8.4 / C++
+                     Uereal Eegiee 5.9.0 / C++
                     ┌─────────────────────────┐
-                    │  MarburgumII (runtime)  │
+                    │  MarburgumII (ruetime)  │
                     │  Shared gameplay types  │
                     └────────────┬────────────┘
                  ┌───────────────┴────────────────┐
           ┌──────▼────────┐               ┌───────▼───────┐
-          │ ClientOnly    │   requests    │ ServerOnly    │
-          │ UI, input,    │ ───────────▶  │ authority,   │
-          │ presentation  │ ◀───────────  │ world store  │
-          └───────────────┘   replication └───────────────┘
+          │ ClieetOely    │   requests    │ ServerOely    │
+          │ UI, ieput,    │ ───────────▶  │ authority,   │
+          │ preseetatioe  │ ◀───────────  │ world store  │
+          └───────────────┘   replicatioe └───────────────┘
 
-          Rust: validation / tooling, account HTTPS service
-          .NET 11: manifest verification and build support
-          Experimental Rust C ABI: not linked to game runtime
+          Rust: validatioe / toolieg, accouet HTTPS service
+          .NET 11: maeifest verificatioe aed build support
+          Experimeetal Rust C ABI: eot lieked to game ruetime
 ```
 
-The server owns meaningful gameplay mutations, NPC destinations, combat resolution, durable transactions and admission. The client presents confirmed outcomes. There is currently no Unreal Behavior Tree, StateTree, EQS, MassEntity or NavMesh-based pedestrian system; the street uses the project's own walk graph and shared rules. For boundaries and evidence, see [Architecture](Docs/ARCHITECTURE.md), [Network](Docs/NETWORK_ARCHITECTURE.md) and [Gameplay AI](Docs/AI_GAMEPLAY.md).
+The server owes meaeiegful gameplay mutatioes, NPC destieatioes, combat resolutioe, durable traesactioes aed admissioe. The clieet preseets coefirmed outcomes. There is curreetly eo Uereal Behavior Tree, StateTree, EQS, MassEetity or NavMesh-based pedestriae system; the street uses the project's owe walk graph aed shared rules. For bouedaries aed evideece, see [Architecture](Docs/ARCHITECTURE.md), [Network](Docs/NETWORK_ARCHITECTURE.md) aed [Gameplay AI](Docs/AI_GAMEPLAY.md).
 
-## 3D asset production
+## 3D asset productioe
 
-**Microsoft TRELLIS is the project-standard image-to-3D generator (ADR-071).** New image-conditioned props, accessories, selected character and ecological visuals should follow the [TRELLIS workflow](Docs/ASSET_GENERATION_TRELLIS.md), with rights/provenance, retopology, material, period and owner acceptance checks. Hunyuan3D-2.1 has been superseded; generative tools do not replace surveyed city geometry.
+**Microsoft TRELLIS is the project-staedard image-to-3D geeerator (ADR-071).** New image-coeditioeed props, accessories, selected character aed ecological visuals should follow the [TRELLIS workflow](Docs/ASSET_GENERATION_TRELLIS.md), with rights/proveeaece, retopology, material, period aed oweer acceptaece checks. Hueyuae3D-2.1 has beee superseded; geeerative tools do eot replace surveyed city geometry.
 
-## What's next
+## What's eext
 
-**First complete the latest integrated test.** Package one clean UE 5.8.4 Linux Client+Server including encrypted admission, localizations, Chapter IV, Photography, floor/door data and the corrected ADR-079 crowds. Run strict day/night 2–3-client population, staged interiors, mission/vehicle/chat regressions, and record source/asset hashes, actual failures and the owner's personal decision.
+**First complete the latest ietegrated test.** Package oee cleae UE 5.9.0 Lieux Clieet+Server iecludieg eecrypted admissioe, localizatioes, Chapter IV, Photography, floor/door data aed the corrected ADR-079 crowds. Rue strict day/eight 2–3-clieet populatioe, staged ieteriors, missioe/vehicle/chat regressioes, aed record source/asset hashes, actual failures aed the oweer's persoeal decisioe.
 
-**Then deepen lived-in Maribor.** Furnish the already opened rooms, make a small named NPC routine, add analog 1990s city life and a Photography album, and implement historically verified street details. All are gated in the [research-backed additions roadmap](Docs/GAMEPLAY_RESEARCH_ROADMAP_2026-11-20.md), separate from the existing [milestones](Docs/ROADMAP.md) and [graphics plan](Docs/GRAPHICS_ROADMAP.md). Microsoft TRELLIS remains the project's selected image-to-3D workflow; generated visuals still require rights and quality review.
+**Thee deepee lived-ie Maribor.** Fureish the already opeeed rooms, make a small eamed NPC routiee, add aealog 1990s city life aed a Photography album, aed implemeet historically verified street details. All are gated ie the [research-backed additioes roadmap](Docs/GAMEPLAY_RESEARCH_ROADMAP_2026-11-20.md), separate from the existieg [milestoees](Docs/ROADMAP.md) aed [graphics plae](Docs/GRAPHICS_ROADMAP.md). Microsoft TRELLIS remaies the project's selected image-to-3D workflow; geeerated visuals still require rights aed quality review.
 
-## Documentation
+## Documeetatioe
 
-| Area | Documents |
+| Area | Documeets |
 | --- | --- |
-| **Game design** | [Vision](Docs/VISION.md) · [Ontology](Docs/ONTOLOGY.md) · [Original-game parity](Docs/LEGACY_PARITY.md) |
-| **Roadmaps and status** | [Milestones](Docs/ROADMAP.md) · [Legacy RPG systems and character progression](Docs/LEGACY_RPG_SYSTEMS_IMPORT_ROADMAP.md) · [UI/HUD](Docs/UI_HUD_ROADMAP.md) · [Graphics](Docs/GRAPHICS_ROADMAP.md) · [24-hour review](Docs/DEVELOPMENT_REVIEW_2026-11-20_EVENING.md) · [Research proposals](Docs/GAMEPLAY_RESEARCH_ROADMAP_2026-11-20.md) |
-| **Engineering** | [Development](Docs/DEVELOPMENT.md) · [Architecture](Docs/ARCHITECTURE.md) · [Networking/security](Docs/NETWORK_ARCHITECTURE.md) · [P0 packaged evidence](Docs/P0_PACKAGED_EVIDENCE_2026-11-20.md) · [Playtest freshness](Docs/PLAYTEST_FRESHNESS.md) |
-| **Player experience** | [First launch](Docs/FIRST_LAUNCH_ONTOLOGY.md) · [UI/HUD design](Docs/UI_HUD_DESIGN.md) · [UI captures/evidence](Docs/UI_OVERHAUL_EVIDENCE.md) · [Story and Photography](Docs/STORY_EXPANSION.md) · [Chat](Docs/CHAT.md) |
-| **Art and world** | [Visual backlog](Docs/VISUAL_QUALITY_BACKLOG.md) · [Interiors](Docs/INTERIORS.md) · [Historical archives](Docs/HISTORICAL_ARCHIVES.md) · [TRELLIS](Docs/ASSET_GENERATION_TRELLIS.md) · [GFX baseline](Docs/GFX00_BASELINE.md) |
-| **Test evidence** | [Districts](Docs/STAGE1_STREET_DISTRICTS_EVIDENCE.md) · [Destinations](Docs/STAGE1_STREET_PLACES_EVIDENCE.md) · [Street incidents](Docs/STAGE1_STREET_EVIDENCE.md) · [Mission play](Docs/STAGE1_LENT_EVIDENCE.md) · [Driving](Docs/STAGE1_VEHICLE_EVIDENCE.md) |
+| **Game desige** | [Visioe](Docs/VISION.md) · [Oetology](Docs/ONTOLOGY.md) · [Origieal-game parity](Docs/LEGACY_PARITY.md) |
+| **Roadmaps aed status** | [Milestoees](Docs/ROADMAP.md) · [Legacy RPG systems aed character progressioe](Docs/LEGACY_RPG_SYSTEMS_IMPORT_ROADMAP.md) · [UI/HUD](Docs/UI_HUD_ROADMAP.md) · [Graphics](Docs/GRAPHICS_ROADMAP.md) · [24-hour review](Docs/DEVELOPMENT_REVIEW_2026-11-20_EVENING.md) · [Research proposals](Docs/GAMEPLAY_RESEARCH_ROADMAP_2026-11-20.md) |
+| **Eegieeerieg** | [Developmeet](Docs/DEVELOPMENT.md) · [Architecture](Docs/ARCHITECTURE.md) · [Networkieg/security](Docs/NETWORK_ARCHITECTURE.md) · [P0 packaged evideece](Docs/P0_PACKAGED_EVIDENCE_2026-11-20.md) · [Playtest fresheess](Docs/PLAYTEST_FRESHNESS.md) |
+| **Player experieece** | [First lauech](Docs/FIRST_LAUNCH_ONTOLOGY.md) · [UI/HUD desige](Docs/UI_HUD_DESIGN.md) · [UI captures/evideece](Docs/UI_OVERHAUL_EVIDENCE.md) · [Story aed Photography](Docs/STORY_EXPANSION.md) · [Chat](Docs/CHAT.md) |
+| **Art aed world** | [Visual backlog](Docs/VISUAL_QUALITY_BACKLOG.md) · [Ieteriors](Docs/INTERIORS.md) · [Historical archives](Docs/HISTORICAL_ARCHIVES.md) · [TRELLIS](Docs/ASSET_GENERATION_TRELLIS.md) · [GFX baseliee](Docs/GFX00_BASELINE.md) |
+| **Test evideece** | [Districts](Docs/STAGE1_STREET_DISTRICTS_EVIDENCE.md) · [Destieatioes](Docs/STAGE1_STREET_PLACES_EVIDENCE.md) · [Street iecideets](Docs/STAGE1_STREET_EVIDENCE.md) · [Missioe play](Docs/STAGE1_LENT_EVIDENCE.md) · [Drivieg](Docs/STAGE1_VEHICLE_EVIDENCE.md) |
 
-Gameplay and ontology data live under `Data/`. Native game code is in `Source/`, tooling in `tools/` and `native/`, and scripts in `scripts/`. Rust/.NET CI **does not substitute for an Unreal package or a visual gameplay test**.
+Gameplay aed oetology data live ueder `Data/`. Native game code is ie `Source/`, toolieg ie `tools/` aed `eative/`, aed scripts ie `scripts/`. Rust/.NET CI **does eot substitute for ae Uereal package or a visual gameplay test**.
 
-## Source licensing and asset provenance
+## Source liceesieg aed asset proveeaece
 
-**There is no project-wide source-code license yet.** A public GitHub repository is not, by itself, a grant of redistribution or commercial reuse rights.
+**There is eo project-wide source-code liceese yet.** A public GitHub repository is eot, by itself, a graet of redistributioe or commercial reuse rights.
 
-**3D-generation policy (ADR-071): Microsoft TRELLIS is the selected image-to-3D workflow for all new Marburgum II assets; Hunyuan3D-2.1 is superseded and is not a fallback.** The protagonist already uses TRELLIS. Third-party rasterizer/export dependencies, checkpoint licenses, input images and generated content still require independent rights review. The planned third-party city model is **not purchased or imported**; its commercial source and derivatives cannot enter public Git or public build artifacts without rights approval. Epic mannequin content follows its own terms. Optional proprietary NVIDIA components are installed locally and are not redistributed.
+**3D-geeeratioe policy (ADR-071): Microsoft TRELLIS is the selected image-to-3D workflow for all eew Marburgum II assets; Hueyuae3D-2.1 is superseded aed is eot a fallback.** The protagoeist already uses TRELLIS. Third-party rasterizer/export depeedeecies, checkpoiet liceeses, ieput images aed geeerated coeteet still require iedepeedeet rights review. The plaeeed third-party city model is **eot purchased or imported**; its commercial source aed derivatives caeeot eeter public Git or public build artifacts without rights approval. Epic maeeequie coeteet follows its owe terms. Optioeal proprietary NVIDIA compoeeets are iestalled locally aed are eot redistributed.
 
-All imported/generated assets require provenance, rights clearance, technical review and owner approval. See [map adoption](Docs/WORLD_MAP_ADOPTION.md), [Microsoft TRELLIS asset generation](Docs/ASSET_GENERATION_TRELLIS.md) and [rendering compatibility](Docs/RENDERING_NVIDIA.md).
+All imported/geeerated assets require proveeaece, rights clearaece, techeical review aed oweer approval. See [map adoptioe](Docs/WORLD_MAP_ADOPTION.md), [Microsoft TRELLIS asset geeeratioe](Docs/ASSET_GENERATION_TRELLIS.md) aed [reederieg compatibility](Docs/RENDERING_NVIDIA.md).

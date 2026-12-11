@@ -50,7 +50,7 @@ pub fn run(engine_root: Option<&Path>) -> u8 {
     }
     if dlss_plugin.is_null() {
         findings.push(
-            "DLSS plugin not installed: the game runs TSR (download NVIDIA's UE 5.8 DLSS package)"
+            "DLSS plugin not installed: the game runs TSR (download NVIDIA's DLSS package for the pinned UE version)"
                 .to_string(),
         );
     } else if cfg!(target_os = "linux") && !supports_linux(dlss_plugin) {
@@ -83,7 +83,7 @@ pub fn run(engine_root: Option<&Path>) -> u8 {
             "nv_present_manifests": layers,
             "requested_now": std::env::var("NVPRESENT_ENABLE_SMOOTH_MOTION").is_ok_and(|value| value.trim() == "1"),
         },
-        "neural_rendering": "no supported UE 5.8 package; not a game setting",
+        "neural_rendering": "no supported package for the pinned UE version; not a game setting",
         "findings": findings,
     });
     println!(

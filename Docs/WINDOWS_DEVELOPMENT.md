@@ -18,7 +18,7 @@ or `note`. Exit 0 means every required item is present.
 | Git for Windows + Git LFS | Git 2.56, LFS 3.8.1 | `git lfs install`, then `git lfs pull` after the clone |
 | Rust | stable 1.100.1, host `x86_64-pc-windows-msvc` | via rustup |
 | .NET SDK | 11.0.100 (`global.json`) | |
-| Unreal Engine 5.8.4 | **source build** for Server/Client; the Launcher build is enough for Editor-only work | see section 2 |
+| Unreal Engine 5.9.0 | **source build** for Server/Client; the Launcher build is enough for Editor-only work | see section 2 |
 | GPU | any DX12 SM6 GPU; NVIDIA RTX for DLSS/Reflex | validated on RTX 5080 16 GB, driver 621.40 |
 | Disk | ~300 GB free | engine source + intermediates ~180 GB, DDC, staged builds |
 
@@ -30,7 +30,7 @@ git clone https://github.com/simon-gros/MarburgumII.git
 cd MarburgumII
 git lfs install
 git lfs pull
-.\scripts\windows-doctor.ps1 -EngineRoot D:\UE-Source\UE_5.8.4
+.\scripts\windows-doctor.ps1 -EngineRoot D:\UE-Source\UE_5.9.0
 ```
 
 `core.autocrlf` may stay at Git for Windows' default (`true`): `.gitattributes` sets the line endings of every file
@@ -40,17 +40,17 @@ so `core.longpaths` is optional.
 
 ## 2. The engine
 
-The Epic Games Launcher build of 5.8.4 builds `MarburgumIIEditor` but refuses the dedicated targets ("Server
+The Epic Games Launcher build of 5.9.0 builds `MarburgumIIEditor` but refuses the dedicated targets ("Server
 targets are not currently supported from this engine distribution"). Packaging needs a source-built engine:
 
 ```powershell
 # Needs a GitHub account linked to an Epic Games account (access to EpicGames/UnrealEngine).
-.\scripts\source-engine-windows.ps1 -EngineRoot D:\UE-Source\UE_5.8.4 -Clone
-$env:UE_ROOT = 'D:\UE-Source\UE_5.8.4'
+.\scripts\source-engine-windows.ps1 -EngineRoot D:\UE-Source\UE_5.9.0 -Clone
+$env:UE_ROOT = 'D:\UE-Source\UE_5.9.0'
 ```
 
 The script is re-runnable (finished steps are skipped; `-Force` redoes them) and logs to
-`<EngineRoot>\..\mb2-engine-logs`. It runs GitDependencies, applies the local engine patch, pins the MSVC toolset,
+`<EngineRoot>\..\mb2-engine-logs\<EngineRoot folder name>` (one folder per engine, so an older engine's finished steps are never reused). It runs GitDependencies, applies the local engine patch, pins the MSVC toolset,
 generates project files and builds ShaderCompileWorker plus the Editor, Server and Client targets (about 2.5 h on 24
 cores the first time).
 
@@ -139,7 +139,7 @@ Status as of 2026-11-28. P0 = blocks development or multiplayer, P1 = high, P2 =
 | W-06 | P1 | Rendered quality on DX12 | `gfx-baseline-windows.ps1` and `visual-survey-windows.ps1` complete on RTX hardware with no missing-asset/material warnings. Frame-time p95 recorded per scene in `GFX00_BASELINE.md` | Not tested |
 | W-07 | P1 | Cross-OS interop | A Windows client completes the net smoke against a Linux staged server of the same SHA, and vice versa | Not tested (no Linux host available) |
 | W-08 | P1 | Owner playtest on Windows | `mb2 playtest launch` on Windows: the owner signs in, plays the Lent opening and approves | Pending owner |
-| W-09 | P2 | DLSS / Streamline plugins for 5.8.4 Win64 | `mb2 render-probe` lists the DLSS plugin with Win64 support; Settings shows DLSS available on RTX | Plugin not installed |
+| W-09 | P2 | DLSS / Streamline plugins for 5.9.0 Win64 | `mb2 render-probe` lists the DLSS plugin with Win64 support; Settings shows DLSS available on RTX | Plugin not installed |
 | W-10 | P2 | TRELLIS through WSL2 | One reference image to a GLB in WSL2, imported in the Windows editor, with VRAM and time recorded | Blocked (WSL not installed) |
 | W-11 | P2 | Long-session stability | 4 h staged server + 2 clients: working set growth under 5 %/h after warm-up, no crash, no stuck players | Not tested |
 | W-12 | P2 | 4K / HDR | Client at 3840x2160 with HDR output on a capable display: UI scaling legible, no clipped HUD, frame time recorded | Not tested |

@@ -11,7 +11,7 @@ The [evening review](DEVELOPMENT_REVIEW_2026-11-20_EVENING.md) and [research can
 
 ## Required toolchains
 
-Unreal Engine **5.8.4 exactly**, its corresponding platform-native C++ toolchain, Git and Git LFS, .NET SDK 11 (pinned by `global.json`) and Rust stable. Python is not used (ADR-018).
+Unreal Engine **5.9.0 exactly**, its corresponding platform-native C++ toolchain, Git and Git LFS, .NET SDK 11 (pinned by `global.json`) and Rust stable. Python is not used (ADR-018).
 
 No Unreal binaries are distributed here. You must separately install the engine and satisfy its license and platform-specific dependencies.
 
@@ -20,7 +20,7 @@ No Unreal binaries are distributed here. You must separately install the engine 
 Windows 11 with Visual Studio 2026 (18), the MSVC v14.5x toolset and a Windows 11 SDK; Rust stable on the MSVC host; .NET 11 SDK; Git LFS.
 
 ```powershell
-$env:UE_ROOT = 'D:\path\to\UnrealEngine-5.8.4'
+$env:UE_ROOT = 'D:\path\to\UnrealEngine-5.9.0'
 .\scripts\check-engine-version.ps1
 .\scripts\build-windows.ps1 MarburgumIIEditor
 .\scripts\build-windows.ps1 MarburgumIIServer   # source-built engine only
@@ -30,7 +30,7 @@ $env:UE_ROOT = 'D:\path\to\UnrealEngine-5.8.4'
 
 The `.ps1` scripts are the Windows twins of the `.sh` ones: same checks, same exit codes, same `BUILD_STAMP` keys (plus `platform=Win64`). `build-windows.ps1` calls the engine's `Engine\Build\BatchFiles\Build.bat` for `Win64 Development`; `package-windows.ps1` calls `RunUAT.bat BuildCookRun` with the same maps as `package-linux.sh`.
 
-The Epic Games Launcher engine builds the Editor target but refuses `MarburgumIIServer` and `MarburgumIIClient` ("Server targets are not currently supported from this engine distribution"). Build 5.8.4 from source (`git clone --depth 1 --branch 5.8.4-release https://github.com/EpicGames/UnrealEngine.git`, then `Setup.bat` and `GenerateProjectFiles.bat`; the GitHub account must be linked to an Epic account) and point `UE_ROOT` at it.
+The Epic Games Launcher engine builds the Editor target but refuses `MarburgumIIServer` and `MarburgumIIClient` ("Server targets are not currently supported from this engine distribution"). Build 5.9.0 from source (`git clone --depth 1 --branch 5.9.0-release https://github.com/EpicGames/UnrealEngine.git`, then `Setup.bat` and `GenerateProjectFiles.bat`; the GitHub account must be linked to an Epic account) and point `UE_ROOT` at it.
 
 MSVC rejects names that shadow a class member or a global (C4458/C4459 are errors under UE's warning level) and Unreal declares a `Windows` namespace. Don't name locals after inherited members (`Owner`, `Slot`, `Character`, `Padding`), don't reuse catalogue names (`Items`, `Skills`, `Attributes`) inside `using namespace MarburgumII::Gameplay`, and don't declare file-scope names such as `Key` in a translation unit that unity-builds with engine container headers.
 
@@ -43,7 +43,7 @@ git clone https://github.com/simon-gros/MarburgumII.git
 cd MarburgumII
 git lfs install
 
-export UE_ROOT=/absolute/path/to/UnrealEngine-5.8.4
+export UE_ROOT=/absolute/path/to/UnrealEngine-5.9.0
 ./scripts/check-engine-version.sh "$UE_ROOT"
 ./scripts/build-linux.sh
 ```
@@ -55,7 +55,7 @@ If the engine was built from source, a local installation GUID may be required f
 
 ## Client/server targets
 
-The game is designed as an MMORPG from Stage 0. On Linux use `UE_ROOT` pointing to **exactly 5.8.4** and build separate executable targets:
+The game is designed as an MMORPG from Stage 0. On Linux use `UE_ROOT` pointing to **exactly 5.9.0** and build separate executable targets:
 
 ```bash
 ./scripts/build-linux.sh MarburgumIIEditor
@@ -333,7 +333,7 @@ A client asks for a ticket for the address it is about to join (`POST /v1/admiss
 
 ## Messaging validation (CHAT-001)
 
-General and private text chat source resides in `AMarburgumPlayerController`; client UMG resides in `MarburgumIIClient`. See [CHAT.md](CHAT.md). Use a genuine UE **5.8.4** Editor/Client/Server compilation plus the native automation test `Marburgum.Chat.TextPolicy`, followed by **three** separate clients to prove that a bystander never receives private text. The source-only chat checker in CI is a dependency/regression check, **not** a live network or owner-acceptance test. Earlier **packaged** Linux dedicated-server/three-client delivery and recipient isolation are recorded in [CHAT-001 evidence](STAGE0C_CHAT_EVIDENCE.md). This documentation update did not rerun those tests; regression against the current assets and owner UI/focus acceptance remain outstanding.
+General and private text chat source resides in `AMarburgumPlayerController`; client UMG resides in `MarburgumIIClient`. See [CHAT.md](CHAT.md). Use a genuine UE **5.9.0** Editor/Client/Server compilation plus the native automation test `Marburgum.Chat.TextPolicy`, followed by **three** separate clients to prove that a bystander never receives private text. The source-only chat checker in CI is a dependency/regression check, **not** a live network or owner-acceptance test. Earlier **packaged** Linux dedicated-server/three-client delivery and recipient isolation are recorded in [CHAT-001 evidence](STAGE0C_CHAT_EVIDENCE.md). This documentation update did not rerun those tests; regression against the current assets and owner UI/focus acceptance remain outstanding.
 
 ## Independent source checks
 

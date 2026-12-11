@@ -4,7 +4,16 @@ use std::path::Path;
 
 use crate::repo;
 
-/// "5.8.4" from an Engine/Build/Build.version document.
+/// The engine version the project pins in `.unreal-engine-version`, e.g. "5.9.0". Every engine
+/// check reads it from there, so an engine upgrade changes that one file.
+pub fn pinned_version() -> Option<String> {
+    std::fs::read_to_string(repo::root().join(".unreal-engine-version"))
+        .ok()
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+}
+
+/// "5.9.0" from an Engine/Build/Build.version document.
 pub fn installed_version(build_version: &serde_json::Value) -> Option<String> {
     let part = |key: &str| build_version[key].as_u64().map(|n| n.to_string());
     Some(format!(

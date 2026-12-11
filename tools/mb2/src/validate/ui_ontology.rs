@@ -66,9 +66,10 @@ pub fn check(root: &Path, problems: &mut Problems) -> Vec<String> {
             .push(format!("missing catalogue keys: {missing:?}"));
         return Vec::new();
     }
+    let pinned = crate::engine::pinned_version().unwrap_or_default();
     problems.expect(
-        doc["engine"] == "Unreal Engine 5.8.4",
-        "Engine pin must remain exactly Unreal Engine 5.8.4",
+        doc["engine"] == format!("Unreal Engine {pinned}").as_str(),
+        &format!("Engine pin must match .unreal-engine-version (Unreal Engine {pinned})"),
     );
     problems.expect(
         doc["version"] == "0.1.0" && doc["status"] == "design_only_not_implemented",

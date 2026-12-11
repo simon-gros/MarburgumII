@@ -24,11 +24,16 @@ void RequireFile(string path)
     if (!File.Exists(Path.Combine(root, path))) errors.Add($"Missing file: {path}");
 }
 
-if (!File.Exists(Path.Combine(root, ".unreal-engine-version"))
-    || Read(".unreal-engine-version").Trim() != "5.8.4")
+// .unreal-engine-version is the single engine pin (major.minor.patch); EngineAssociation must name its major.minor.
+string enginePin = File.Exists(Path.Combine(root, ".unreal-engine-version"))
+    ? Read(".unreal-engine-version").Trim()
+    : "";
+string[] pinParts = enginePin.Split('.');
+if (pinParts.Length != 3 || !pinParts.All(part => part.Length > 0 && part.All(char.IsDigit)))
 {
-    errors.Add("Required Unreal Engine version must be 5.8.4.");
+    errors.Add($".unreal-engine-version must hold an exact major.minor.patch engine version, not '{enginePin}'.");
 }
+string engineAssociation = pinParts.Length >= 2 ? $"{pinParts[0]}.{pinParts[1]}" : "";
 
 var requiredModules = new Dictionary<string, string>
 {
@@ -42,9 +47,9 @@ using (var doc = JsonDocument.Parse(Read("MarburgumII.uproject")))
 {
     JsonElement data = doc.RootElement;
     if (!data.TryGetProperty("EngineAssociation", out var association)
-        || association.GetString() != "5.8")
+        || association.GetString() != engineAssociation)
     {
-        errors.Add("EngineAssociation must be 5.8; the installed patch is checked separately.");
+        errors.Add($"EngineAssociation must be {engineAssociation} (from .unreal-engine-version); the installed patch is checked separately.");
     }
 
     if (!data.TryGetProperty("Modules", out var modules)
@@ -148,6 +153,6 @@ if (File.Exists(Path.Combine(root, sharedBuildPath)) && Read(sharedBuildPath).Co
 foreach (string error in errors) Console.Error.WriteLine($"ERROR: {error}");
 if (errors.Count > 0) return 1;
 
-Console.WriteLine("Marburgum II manifests valid — UE 5.8.4, separated shared/client/server modules and targets, editor-only tooling.");
+Console.WriteLine($"Marburgum II manifests valid - UE {enginePin}, separated shared/client/server modules and targets, editor-only tooling.");
 Console.WriteLine("NOTE: This is a source-only check. It does not compile Unreal or prove network connectivity.");
 return 0;

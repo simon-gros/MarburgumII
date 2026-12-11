@@ -2,7 +2,7 @@
 # traffic round them for -Seconds and judges the last summary: after the first minute the cars averaged at least 60 % of
 # the budget and at least half of them were moving, none stood still 60 s, none spawned nearer than 120 m to a player,
 # and no impacts.
-# Usage: $env:UE_ROOT = 'D:\UE-Source\UE_5.8.4'; scripts\traffic-soak-windows.ps1 [-Seconds 300] [-Viewers '15000,0'] [-ClockUtc 2026-06-18T10:00:00Z]
+# Usage: $env:UE_ROOT = 'D:\UE-Source\UE_5.9.0'; scripts\traffic-soak-windows.ps1 [-Seconds 300] [-Viewers '15000,0'] [-ClockUtc 2026-06-18T10:00:00Z]
 param(
     [int]$Seconds = 300,
     [ValidatePattern('^-?[0-9.]+,-?[0-9.]+(;-?[0-9.]+,-?[0-9.]+)*$')][string]$Viewers = '15000,0',
@@ -10,7 +10,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (-not $env:UE_ROOT) { [Console]::Error.WriteLine('Set UE_ROOT to your Unreal Engine 5.8.4 root.'); exit 2 }
+if (-not $env:UE_ROOT) { [Console]::Error.WriteLine('Set UE_ROOT to your Unreal Engine 5.9.0 root.'); exit 2 }
 $editor = Join-Path $env:UE_ROOT 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $outDir = Join-Path $repoRoot ('Saved\TrafficSoak\' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null

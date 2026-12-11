@@ -9,7 +9,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $ueRoot = $env:UE_ROOT
 
 if (-not $ueRoot) {
-    [Console]::Error.WriteLine('Set UE_ROOT to your Unreal Engine 5.8.4 installation root.')
+    [Console]::Error.WriteLine('Set UE_ROOT to your Unreal Engine 5.9.0 installation root.')
     exit 2
 }
 & (Join-Path $PSScriptRoot 'check-engine-version.ps1') $ueRoot

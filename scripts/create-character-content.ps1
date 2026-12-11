@@ -14,7 +14,7 @@ if (($Which -split ',' | ForEach-Object { $_.Trim() }) -contains 'protagonist') 
     throw 'The Protagonist uses checked-in multi-material assets; see Docs/CHARACTER_PROTAGONIST.md for reimport guidance.'
 }
 
-if (-not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.8.4 installation root.' }
+if (-not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.9.0 installation root.' }
 
 $characters = @()
 if ($Which -cne 'all') { $characters = @("-Characters=$Which") }

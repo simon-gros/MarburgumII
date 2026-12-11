@@ -8,6 +8,9 @@
 /Content/Collections/
 /.vs/
 *.sln
+# UE 5.9 GenerateProjectFiles also writes .slnx solutions and a .vsconfig workload list.
+*.slnx
+/.vsconfig
 *.suo
 *.VC.db
 *.xcodeproj

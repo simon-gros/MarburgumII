@@ -107,7 +107,7 @@ namespace MarburgumCharacterContent
         Package->MarkPackageDirty();
         Dirty.AddUnique(Package);
         UE_LOG(LogMarburgumCharacterContent, Display, TEXT("MB2CHAR texture %s %dx%d srgb=%d normal=%d flipgreen=%d group=%d"), *Texture->GetPathName(),
-            Texture->Source.GetSizeX(), Texture->Source.GetSizeY(), Texture->SRGB ? 1 : 0, bNormal ? 1 : 0, Texture->bFlipGreenChannel ? 1 : 0,
+            static_cast<int32>(Texture->Source.GetSizeX()), static_cast<int32>(Texture->Source.GetSizeY()), Texture->SRGB ? 1 : 0, bNormal ? 1 : 0, Texture->bFlipGreenChannel ? 1 : 0,
             static_cast<int32>(Texture->LODGroup));
         return Texture;
     }

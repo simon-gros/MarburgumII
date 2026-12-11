@@ -15,7 +15,7 @@ Import-Module (Join-Path $PSScriptRoot 'lib\MarburgumSmoke.psm1') -Force -Disabl
 $repoRoot = Get-RepoRoot
 if (-not $Which) { $Which = 'all' }
 
-if (-not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.8.4 installation root.' }
+if (-not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.9.0 installation root.' }
 
 switch -CaseSensitive ($Which) {
     { @('rod', 'animation') -ccontains $_ } { $steps = $Which }

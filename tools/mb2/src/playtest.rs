@@ -1,4 +1,4 @@
-//! Fail-closed freshness guard for native Unreal 5.8.4 client/server playtests (Docs/PLAYTEST_FRESHNESS.md).
+//! Fail-closed freshness guard for native Unreal client/server playtests on the pinned engine (.unreal-engine-version) (Docs/PLAYTEST_FRESHNESS.md).
 //!
 //! It never claims a build exists until both real UAT archives are sealed. A local, ignored profile
 //! supplies the actual engine path, import commands, build/cook commands and launch commands.
@@ -782,8 +782,11 @@ pub fn engine_gate(engine: &Path) -> Outcome<Value> {
     let data: Value = serde_json::from_slice(&raw)
         .map_err(|e| Blocked(format!("Invalid {}: {e}", path.display())))?;
     let version = crate::engine::installed_version(&data).unwrap_or_default();
-    if version != "5.8.4" {
-        return blocked(format!("Unreal {version} is not the required 5.8.4"));
+    let Some(required) = crate::engine::pinned_version() else {
+        return blocked("Cannot read the engine pin .unreal-engine-version");
+    };
+    if version != required {
+        return blocked(format!("Unreal {version} is not the required {required}"));
     }
     Ok(
         json!({ "version": version, "path": engine.to_string_lossy(), "build_version_sha256": hex(&Sha256::digest(&raw)) }),
@@ -839,7 +842,7 @@ pub fn profile_read(path: &Path) -> Outcome<Value> {
         .map(str::is_empty)
         .unwrap_or(true)
     {
-        return blocked("Profile must specify the UE 5.8.4 engine_root");
+        return blocked("Profile must specify the pinned UE engine_root");
     }
     for key in [
         "import_commands",
@@ -1495,17 +1498,17 @@ mod tests {
         let f = Fixture::new();
         f.put(
             "UE/Engine/Build/Build.version",
-            br#"{"MajorVersion":5,"MinorVersion":8,"PatchVersion":2}"#,
-        );
-        assert!(engine_gate(&f.root.join("UE")).is_err());
-        f.put(
-            "UE/Engine/Build/Build.version",
-            br#"{"MajorVersion":5,"MinorVersion":8,"PatchVersion":3}"#,
-        );
-        assert!(engine_gate(&f.root.join("UE")).is_err());
-        f.put(
-            "UE/Engine/Build/Build.version",
             br#"{"MajorVersion":5,"MinorVersion":8,"PatchVersion":4}"#,
+        );
+        assert!(engine_gate(&f.root.join("UE")).is_err());
+        f.put(
+            "UE/Engine/Build/Build.version",
+            br#"{"MajorVersion":5,"MinorVersion":9,"PatchVersion":1}"#,
+        );
+        assert!(engine_gate(&f.root.join("UE")).is_err());
+        f.put(
+            "UE/Engine/Build/Build.version",
+            br#"{"MajorVersion":5,"MinorVersion":9,"PatchVersion":0}"#,
         );
         assert!(engine_gate(&f.root.join("UE")).is_ok());
     }

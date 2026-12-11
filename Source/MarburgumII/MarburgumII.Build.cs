@@ -20,5 +20,8 @@ public class MarburgumII : ModuleRules
         PrivateDependencyModuleNames.Add("AssetRegistry");
         // What a tyre or a foot stands on: the landscape's collision component (ADR-061).
         PrivateDependencyModuleNames.Add("Landscape");
+        // UE 5.9 moved Cascade out of Engine into the FX/Cascade plugin; AMarburgumVehicle
+        // still exposes a UParticleSystemComponent for the legacy damage emitters.
+        PublicDependencyModuleNames.Add("CascadeRuntime");
     }
 }

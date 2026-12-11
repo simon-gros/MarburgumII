@@ -17,7 +17,7 @@ if [[ ",${which_lower//[[:space:]]/}," == *,protagonist,* ]]; then
 fi
 
 if [[ -z "$ue_root" ]]; then
-    echo "Set UE_ROOT to your Unreal Engine 5.8.4 installation root." >&2
+    echo "Set UE_ROOT to your Unreal Engine 5.9.0 installation root." >&2
     exit 2
 fi
 

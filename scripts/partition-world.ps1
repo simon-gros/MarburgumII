@@ -19,7 +19,7 @@ $repoRoot = Get-RepoRoot
 if (-not $Which) { $Which = 'all' }
 $map = '/Game/World/lent'
 
-if (-not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.8.4 installation root.' }
+if (-not $env:UE_ROOT) { Exit-Usage 'Set UE_ROOT to your Unreal Engine 5.9.0 installation root.' }
 
 switch -CaseSensitive ($Which) {
     { @('convert', 'settings', 'ground', 'hlods') -ccontains $_ } { $steps = @($Which) }

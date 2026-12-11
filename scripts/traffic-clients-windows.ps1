@@ -2,7 +2,7 @@
 # clients (the arrival start and lent_hatchback's) that stand and watch for -Seconds with -MB2TrafficObserveSeconds.
 # Passes when each client held traffic, no car popped in within 100 m in a player's view, and the server logged no
 # impacts. Reports the clients' frame times and the server's outgoing bandwidth.
-# Usage: $env:UE_ROOT = 'D:\UE-Source\UE_5.8.4'; scripts\traffic-clients-windows.ps1 [-Seconds 300] [-ClockUtc 2026-06-18T10:00:00Z]
+# Usage: $env:UE_ROOT = 'D:\UE-Source\UE_5.9.0'; scripts\traffic-clients-windows.ps1 [-Seconds 300] [-ClockUtc 2026-06-18T10:00:00Z]
 param(
     [int]$Seconds = 300,
     [ValidatePattern('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$')][string]$ClockUtc = '2026-06-18T10:00:00Z'
