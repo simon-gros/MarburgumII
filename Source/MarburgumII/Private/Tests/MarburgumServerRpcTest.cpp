@@ -1,4 +1,5 @@
 #include "MarburgumPlayerController.h"
+#include "UObject/Package.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 

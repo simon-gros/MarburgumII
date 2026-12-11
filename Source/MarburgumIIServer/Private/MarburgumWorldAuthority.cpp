@@ -44,6 +44,7 @@
 #include "Misc/Paths.h"
 #include "MarburgumWorldLoading.h"
 #include "TimerManager.h"
+#include "UObject/Package.h"
 
 using namespace MarburgumII::Gameplay;
 

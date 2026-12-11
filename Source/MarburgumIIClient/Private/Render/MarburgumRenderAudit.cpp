@@ -34,6 +34,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "StaticMeshResources.h"
+#include "MaterialShared.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumRenderAudit, Log, All);
 

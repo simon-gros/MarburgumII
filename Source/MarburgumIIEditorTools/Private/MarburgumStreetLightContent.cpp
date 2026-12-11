@@ -17,6 +17,7 @@
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshAttributes.h"
 #include "UObject/Package.h"
+#include "MaterialDomain.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumStreetLightContent, Log, All);
 

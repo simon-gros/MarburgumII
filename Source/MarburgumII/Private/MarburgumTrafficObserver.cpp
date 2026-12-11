@@ -7,6 +7,7 @@
 #include "MarburgumVehicle.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "GameFramework/Pawn.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumTrafficObserver, Log, All);
 

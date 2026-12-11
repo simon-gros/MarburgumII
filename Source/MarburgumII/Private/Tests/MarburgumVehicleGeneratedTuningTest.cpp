@@ -1,4 +1,6 @@
 #include "MarburgumImportedVehicleTuning.h"
+#include "Misc/Paths.h"
+#include "AssetRegistry/AssetData.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"

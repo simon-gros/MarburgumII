@@ -8,6 +8,7 @@
 #include "MarburgumCharacter.h"
 #include "MarburgumGameState.h"
 #include "MarburgumVehicle.h"
+#include "GameFramework/WorldSettings.h"
 
 // Server rules for getting in and out of a car (traffic audit 2026-12-07: C-01, C-02, C-04, C-14).
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarburgumVehicleBoardingTest, "Marburgum.Vehicles.Boarding",

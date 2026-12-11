@@ -6,6 +6,7 @@
 #include "Rendering/DrawElements.h"
 #include "UI/MarburgumUITheme.h"
 #include "Widgets/SNullWidget.h"
+#include "TextureResource.h"
 
 namespace
 {

@@ -195,10 +195,10 @@ void AMarburgumWeatherEffects::BeginPlay()
         }
     }
 
-    Collection = LoadObject<UMaterialParameterCollection>(nullptr, Look::Collection, nullptr, LOAD_NoWarn);
+    Collection = LoadObject<UMaterialParameterCollection>(nullptr, Look::CollectionPath, nullptr, LOAD_NoWarn);
     if (!Collection)
     {
-        UE_LOG(LogMarburgumWeatherEffects, Warning, TEXT("%s is missing, so the ground cannot look wet; run scripts/create-weather-content.sh look"), Look::Collection);
+        UE_LOG(LogMarburgumWeatherEffects, Warning, TEXT("%s is missing, so the ground cannot look wet; run scripts/create-weather-content.sh look"), Look::CollectionPath);
     }
 
     if (!bBaselineCaptured)

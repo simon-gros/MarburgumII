@@ -21,6 +21,7 @@
 #include "RenderTimer.h"
 #include "UnrealClient.h"
 #include "WorldPartition/WorldPartitionSubsystem.h"
+#include "GameFramework/Pawn.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumViewShot, Log, All);
 

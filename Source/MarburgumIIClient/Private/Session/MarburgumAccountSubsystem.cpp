@@ -11,6 +11,7 @@
 #include "Misc/Guid.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "UObject/Package.h"
 
 #define LOCTEXT_NAMESPACE "MarburgumAccount"
 

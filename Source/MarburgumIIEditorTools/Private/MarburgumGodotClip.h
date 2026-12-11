@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ReferenceSkeleton.h"
 
 class UAnimSequence;
 

@@ -17,6 +17,7 @@
 #include "AssetCompilingManager.h"
 #include "StaticMeshAttributes.h"
 #include "UObject/Package.h"
+#include "MaterialDomain.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumWeatherLookContent, Log, All);
 
@@ -407,7 +408,7 @@ namespace MarburgumWeatherLookContent
             return false;
         }
         UE_LOG(LogMarburgumWeatherLookContent, Display, TEXT("MB2WEATHERCONTENT look saved=%d curtain=%s clouds=%s collection=%s"), Dirty.Num(),
-            Look::CurtainMesh, Look::CloudMaterial, Look::Collection);
+            Look::CurtainMesh, Look::CloudMaterial, Look::CollectionPath);
         return true;
     }
 }

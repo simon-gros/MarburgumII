@@ -21,6 +21,7 @@
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "UObject/Package.h"
+#include "MaterialDomain.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumCharacterContent, Log, All);
 

@@ -12,6 +12,7 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Misc/PackageName.h"
 #include "UObject/Package.h"
+#include "MaterialDomain.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumLitWindowsContent, Log, All);
 

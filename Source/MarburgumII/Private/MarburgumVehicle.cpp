@@ -34,6 +34,7 @@
 #include "Misc/Parse.h"
 #include "Net/UnrealNetwork.h"
 #include "PhysicsEngine/PhysicsSettings.h"
+#include "UObject/Package.h"
 
 using namespace MarburgumII::Vehicles;
 

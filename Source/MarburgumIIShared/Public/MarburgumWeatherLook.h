@@ -140,7 +140,7 @@ namespace MarburgumII::WeatherLook
     inline constexpr const TCHAR* CloudStormParameter = TEXT("StormClouds");
 
     /** The ground's weather for materials: wetness and snow cover, 0..1 each. Lent's paving and landscape read them. */
-    inline constexpr const TCHAR* Collection = TEXT("/Game/Marburgum/Weather/MPC_Weather.MPC_Weather");
+    inline constexpr const TCHAR* CollectionPath = TEXT("/Game/Marburgum/Weather/MPC_Weather.MPC_Weather");
     inline constexpr const TCHAR* CollectionPackage = TEXT("/Game/Marburgum/Weather/MPC_Weather");
     inline constexpr const TCHAR* WetnessParameter = TEXT("wetness");
     inline constexpr const TCHAR* SnowCoverParameter = TEXT("snow_cover");

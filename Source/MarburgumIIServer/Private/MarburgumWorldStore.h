@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "MarburgumCharacterSheet.h"
+#include "GenericPlatform/GenericPlatformFile.h"
 
 /**
  * One committed operation, kept so a replayed operation id is answered without applying it again.

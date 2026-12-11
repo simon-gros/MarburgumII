@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshResources.h"
+#include "MaterialDomain.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMarburgumWorldAudit, Log, All);
 

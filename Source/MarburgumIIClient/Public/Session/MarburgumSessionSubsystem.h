@@ -5,6 +5,7 @@
 #include "Engine/EngineBaseTypes.h"
 #include "MarburgumSessionContract.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Engine/NetworkDelegates.h"
 #include "MarburgumSessionSubsystem.generated.h"
 
 class AMarburgumGameState;

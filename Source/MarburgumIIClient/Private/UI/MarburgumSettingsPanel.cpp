@@ -20,6 +20,7 @@
 #include "UI/MarburgumUIBuilder.h"
 #include "UI/MarburgumUISettings.h"
 #include "UnrealClient.h"
+#include "Engine/GameInstance.h"
 
 #define LOCTEXT_NAMESPACE "MarburgumSettingsPanel"
 
