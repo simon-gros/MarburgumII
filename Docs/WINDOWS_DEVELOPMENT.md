@@ -17,7 +17,7 @@ or `note`. Exit 0 means every required item is present.
 | Windows SDK | 10.0.26100.0 | |
 | Git for Windows + Git LFS | Git 2.56, LFS 3.8.1 | `git lfs install`, then `git lfs pull` after the clone |
 | Rust | stable 1.100.1, host `x86_64-pc-windows-msvc` | via rustup |
-| .NET SDK | 11.0.100 (`global.json`) | |
+| .NET SDK | 11.0.101 (`global.json`) | |
 | Unreal Engine 5.9.0 | **source build** for Server/Client; the Launcher build is enough for Editor-only work | see section 2 |
 | GPU | any DX12 SM6 GPU; NVIDIA RTX for DLSS/Reflex | validated on RTX 5080 16 GB, driver 621.40 |
 | Disk | ~300 GB free | engine source + intermediates ~180 GB, DDC, staged builds |
