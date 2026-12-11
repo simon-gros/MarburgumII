@@ -1,6 +1,7 @@
 #include "MarburgumTrafficPopulation.h"
 
 #include "Components/SplineComponent.h"
+#include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/PlatformMisc.h"
@@ -385,8 +386,12 @@ void UMarburgumTrafficPopulation::LogSummary(const TCHAR* Event, double Now) con
     UE_LOG(LogMarburgumTraffic, Display, TEXT("MB2TRAFFIC role=server event=spawn_rejections %s"), Why.IsEmpty() ? TEXT("none") : *Why);
     FString Home;
     for (const auto& Pair : WentHome) { Home += FString::Printf(TEXT("%s%s=%d"), Home.IsEmpty() ? TEXT("") : TEXT(","), *Pair.Key, Pair.Value); }
-    UE_LOG(LogMarburgumTraffic, Display, TEXT("MB2TRAFFIC role=server event=%s t=%.0f cars=%d target=%d moving=%d still_60s=%d spawned=%d attempts=%d nearest_spawn_m=%.0f went_home=%s impacts=%d longest_still_s=%d mean_fill=%.2f mean_moving=%.2f"),
+    // What the server sends its clients (all of it, not only traffic), and to how many.
+    const UNetDriver* Net = GetWorld()->GetNetDriver();
+    const int32 Clients = Net ? Net->ClientConnections.Num() : 0;
+    const double OutKBps = Net ? Net->OutBytesPerSecond / 1024.0 : 0.0;
+    UE_LOG(LogMarburgumTraffic, Display, TEXT("MB2TRAFFIC role=server event=%s t=%.0f cars=%d target=%d moving=%d still_60s=%d spawned=%d attempts=%d nearest_spawn_m=%.0f went_home=%s impacts=%d longest_still_s=%d mean_fill=%.2f mean_moving=%.2f clients=%d out_kbps=%.1f"),
         Event, Now - StartedAt, Cars.Num(), Target, Moving, Still60, Spawned, SpawnAttempts,
         NearestSpawnCm < TNumericLimits<double>::Max() ? NearestSpawnCm / 100.0 : -1.0, Home.IsEmpty() ? TEXT("none") : *Home, Impacts, LongestStillSeconds,
-        SumTarget > 0.0 ? SumCars / SumTarget : 0.0, SumCars > 0.0 ? SumMoving / SumCars : 0.0);
+        SumTarget > 0.0 ? SumCars / SumTarget : 0.0, SumCars > 0.0 ? SumMoving / SumCars : 0.0, Clients, OutKBps);
 }

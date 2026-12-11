@@ -75,7 +75,7 @@ The latest development has made the city more playable and recognizable. Mission
 
 **Requirements:** Unreal Engine **5.8.4 exactly**, Git LFS, .NET **11** SDK and stable Rust. Unreal Engine and some licensed/local assets are **not** distributed with this repository.
 
-Windows 11 is the primary development platform (ADR-093): Visual Studio 2026 (18) with the MSVC v14.5x toolset and a Windows 11 SDK, and Rust on the MSVC host. The Editor target builds against the Epic Games Launcher engine; **the dedicated Server and Client targets need a source-built 5.8.4** (the Launcher build refuses them).
+Windows 11 is the primary development platform (ADR-093, ADR-094): Visual Studio 2026 (18) with the **MSVC 14.50.35717** toolset and a Windows 11 SDK, and Rust on the MSVC host. The Editor target builds against the Epic Games Launcher engine; **the dedicated Server and Client targets need a source-built 5.8.4** (the Launcher build refuses them), which `scripts\source-engine-windows.ps1` builds. `scripts\windows-doctor.ps1` checks a machine. Setup, rules and the remaining work: [Docs/WINDOWS_DEVELOPMENT.md](Docs/WINDOWS_DEVELOPMENT.md); latest validation: [Docs/WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md](Docs/WINDOWS_COMPATIBILITY_REVIEW_2026-11-28.md).
 
 ```powershell
 git clone https://github.com/simon-gros/MarburgumII.git
@@ -83,8 +83,9 @@ cd MarburgumII
 git lfs install
 git lfs pull
 
-$env:UE_ROOT = 'D:\path\to\UnrealEngine-5.8.4'
-.\scripts\check-engine-version.ps1
+.\scripts\source-engine-windows.ps1 -EngineRoot D:\UE-Source\UE_5.8.4 -Clone   # once; about 2.5 h
+$env:UE_ROOT = 'D:\UE-Source\UE_5.8.4'
+.\scripts\windows-doctor.ps1
 
 .\scripts\build-windows.ps1 MarburgumIIEditor
 .\scripts\build-windows.ps1 MarburgumIIServer
