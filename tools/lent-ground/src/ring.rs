@@ -64,8 +64,8 @@ fn read(laz: &[PathBuf], ring_half: f64) -> Result<Cells, String> {
     let m = (2.0 * ring_half / CELL).round() as usize;
     let mut cells = Cells { m, ground: vec![Vec::new(); m * m], roof: vec![Vec::new(); m * m], water: vec![Vec::new(); m * m], canopy: vec![f32::NEG_INFINITY; m * m], returns: vec![0; m * m] };
     for path in laz {
-        let mut reader = las::Reader::from_path(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        for p in reader.points() {
+        let reader = las::Reader::from_path(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        for p in crate::LasPoints::new(reader) {
             let p = p.map_err(|e| e.to_string())?;
             let (x, y) = proj::d96_to_plan(p.x, p.y);
             let (c, r) = (((x + ring_half) / CELL).floor(), ((y + ring_half) / CELL).floor());

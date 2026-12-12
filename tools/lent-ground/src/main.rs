@@ -232,7 +232,63 @@ fn parse_args(map: &HashMap<String, String>) -> Result<Args, String> {
 
 pub(crate) fn sha256_file(p: &Path) -> String {
     let bytes = std::fs::read(p).unwrap_or_default();
-    format!("{:x}", Sha256::digest(&bytes))
+    hex(&Sha256::digest(&bytes))
+}
+
+/// Lower-case hex, as `{:x}` printed digests before sha2 0.11 dropped `LowerHex` on its output arrays.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    bytes.iter().fold(String::with_capacity(bytes.len() * 2), |mut s, b| {
+        let _ = write!(s, "{b:02x}");
+        s
+    })
+}
+
+/// Every point of a LAS/LAZ file, decoded one batch at a time (las 0.10 removed `Reader::points`).
+/// Streaming keeps memory bounded on large tiles, like the old per-point reader did.
+pub(crate) struct LasPoints {
+    reader: las::Reader,
+    batch: las::PointData,
+    buffered: std::vec::IntoIter<las::Point>,
+    done: bool,
+}
+
+impl LasPoints {
+    const BATCH: u64 = 1 << 16;
+
+    pub(crate) fn new(reader: las::Reader) -> Self {
+        let batch = las::PointDataBuilder::new().for_header(reader.header()).build();
+        LasPoints { reader, batch, buffered: Vec::new().into_iter(), done: false }
+    }
+}
+
+impl Iterator for LasPoints {
+    type Item = las::Result<las::Point>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if let Some(p) = self.buffered.next() {
+                return Some(Ok(p));
+            }
+            if self.done {
+                return None;
+            }
+            match self.reader.fill_points(Self::BATCH, &mut self.batch) {
+                Ok(0) => self.done = true,
+                Ok(_) => match self.batch.points().collect::<las::Result<Vec<_>>>() {
+                    Ok(points) => self.buffered = points.into_iter(),
+                    Err(e) => {
+                        self.done = true;
+                        return Some(Err(e));
+                    }
+                },
+                Err(e) => {
+                    self.done = true;
+                    return Some(Err(e));
+                }
+            }
+        }
+    }
 }
 
 fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
@@ -307,8 +363,8 @@ fn read_lidar(paths: &[PathBuf], bridges: &Shapes) -> Result<Lidar, String> {
         (lo, hi, k)
     }).collect();
     for path in paths {
-        let mut reader = las::Reader::from_path(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        for p in reader.points() {
+        let reader = las::Reader::from_path(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        for p in LasPoints::new(reader) {
             let p = p.map_err(|e| e.to_string())?;
             let (x, y) = proj::d96_to_plan(p.x, p.y);
             if x.abs() > half + s || y.abs() > half + s {
