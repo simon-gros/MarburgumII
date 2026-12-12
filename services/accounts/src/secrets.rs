@@ -1,12 +1,14 @@
 //! Passwords, codes and tokens. Passwords are kept only as Argon2id PHC strings; codes and tokens only as
 //! SHA-256 verifiers, so the store never holds anything a reader could replay (ADR-055).
 
-use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+use argon2::password_hash::phc::PasswordHash;
+use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use argon2::{Algorithm, Argon2, Params, Version};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
-use rand::rngs::OsRng;
-use rand::{Rng, RngCore};
+use rand::rand_core::UnwrapErr;
+use rand::rngs::SysRng;
+use rand::{Rng, RngExt};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -15,9 +17,14 @@ fn argon2() -> Argon2<'static> {
     Argon2::new(Algorithm::Argon2id, Version::V0x13, Params::new(19 * 1024, 2, 1, None).expect("argon2 params"))
 }
 
+/// The operating system's generator; it panics rather than hand out a weak secret if the OS cannot supply randomness.
+fn os_rng() -> UnwrapErr<SysRng> {
+    UnwrapErr(SysRng)
+}
+
 pub fn hash_password(password: &str) -> String {
-    let salt = SaltString::generate(&mut OsRng);
-    argon2().hash_password(password.as_bytes(), &salt).expect("argon2 hash").to_string()
+    // A fresh 16-byte salt from the OS generator, as SaltString::generate gave before argon2 0.6.
+    argon2().hash_password_with_rng(&mut os_rng(), password.as_bytes()).expect("argon2 hash").to_string()
 }
 
 pub fn verify_password(password: &str, phc: &str) -> bool {
@@ -34,14 +41,14 @@ pub fn burn_password_check(password: &str) {
 /// A bearer secret: 32 random bytes, URL-safe.
 pub fn token() -> String {
     let mut bytes = [0u8; 32];
-    OsRng.fill_bytes(&mut bytes);
+    os_rng().fill_bytes(&mut bytes);
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
 /// An opaque id with a readable prefix ("a_", "c_").
 pub fn id(prefix: &str) -> String {
     let mut bytes = [0u8; 12];
-    OsRng.fill_bytes(&mut bytes);
+    os_rng().fill_bytes(&mut bytes);
     format!("{prefix}{}", bytes.iter().map(|b| format!("{b:02x}")).collect::<String>())
 }
 
@@ -51,7 +58,8 @@ pub const CODE_LENGTH: usize = 8;
 
 /// A code a person can type from an email: eight characters, about 40 bits.
 pub fn code() -> String {
-    (0..CODE_LENGTH).map(|_| CODE_ALPHABET[OsRng.gen_range(0..CODE_ALPHABET.len())] as char).collect()
+    let mut rng = os_rng();
+    (0..CODE_LENGTH).map(|_| CODE_ALPHABET[rng.random_range(0..CODE_ALPHABET.len())] as char).collect()
 }
 
 /// What a typed code is compared on: upper-cased, without spaces or dashes.
@@ -84,6 +92,22 @@ mod tests {
         assert!(!verify_password("drava-bridge-1991", &phc));
         assert!(!verify_password("x", "not a hash"));
         assert_ne!(phc, hash_password("drava-bridge-1990"), "salted");
+    }
+
+    /// Stored accounts keep signing in across argon2 upgrades: this PHC string was written by argon2 0.5.3.
+    #[test]
+    fn passwords_from_argon2_0_5_still_verify() {
+        let phc = "$argon2id$v=19$m=19456,t=2,p=1$QVzjl0GcvegyXDwLRk3XUg$KwG+c96D7dkic7BMmYks6hjGHM7HDCVhLMqXRnaO/XI";
+        assert!(verify_password("Correct horse 1", phc));
+        assert!(!verify_password("Correct horse 2", phc));
+    }
+
+    /// The salt stays 16 bytes (22 base64 characters), as SaltString::generate wrote before argon2 0.6.
+    #[test]
+    fn salt_length_unchanged() {
+        let phc = hash_password("drava-bridge-1990");
+        let salt = phc.split('$').nth(4).unwrap();
+        assert_eq!(salt.len(), 22, "{phc}");
     }
 
     #[test]
