@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustc --version && cargo --version
       # Catalogue structure, unique stable IDs, rule citations, imagery metadata, manifest rights and no media binaries.
       - run: cargo run --release --manifest-path tools/mb2/Cargo.toml -- validate history
