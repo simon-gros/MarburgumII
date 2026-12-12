@@ -29,6 +29,7 @@ enum class EMarburgumSetting : uint8
     WindowMode,   // Read-only.
     DisplayScale, // Read-only.
     NeuralRendering, // UMarburgumRenderFeatureSubsystem's request (ADR-030), saved in [MarburgumII.Render].
+    MotionBlur,      // UMarburgumUISettings::MotionBlur, applied as r.MotionBlur.Amount.
     ResetDefaults,
     UndoChanges
 };
@@ -114,6 +115,7 @@ private:
         bool bChatTimestamps = true;
         FString Language;
         float MasterVolume = 1.f;
+        int32 MotionBlur = 0;
         bool bVSync = false;
         float FrameRateLimit = 0.f;
         MarburgumII::Render::ENeuralRendering NeuralRendering = MarburgumII::Render::ENeuralRendering::Off;

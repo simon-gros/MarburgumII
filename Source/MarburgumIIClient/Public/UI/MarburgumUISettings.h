@@ -37,6 +37,9 @@ public:
     UPROPERTY(Config) FString Language;
     /** The game's overall loudness, 0 to 1 (the engine's transient primary volume). */
     UPROPERTY(Config) float MasterVolume = 1.f;
+    /** 0 off, 1 low, 2 full (the engine's 0.5). Applied as r.MotionBlur.Amount; off by default because a camera
+     *  following a moving car smears the whole street. */
+    UPROPERTY(Config) int32 MotionBlur = 0;
     UPROPERTY(Config) int32 Version = 1;
 
     static constexpr float MinInterfaceScale = 0.8f;
@@ -46,6 +49,8 @@ public:
     /** True when the interface is showing Slovene (the preference, or the running culture when none is saved). */
     bool IsSlovene() const;
     float NotificationTimeScale() const;
+    /** The r.MotionBlur.Amount the MotionBlur preference stands for. */
+    float MotionBlurAmount() const;
 
     /** Clamps every value to its range (a hand-edited ini cannot break the interface). */
     void Sanitize();

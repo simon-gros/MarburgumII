@@ -4,6 +4,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "HAL/IConsoleManager.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
 #include "Misc/CommandLine.h"
@@ -36,8 +37,14 @@ float UMarburgumUISettings::NotificationTimeScale() const
     return NotificationTime <= 0 ? 0.7f : NotificationTime == 1 ? 1.f : 1.6f;
 }
 
+float UMarburgumUISettings::MotionBlurAmount() const
+{
+    return MotionBlur <= 0 ? 0.f : MotionBlur == 1 ? 0.2f : 0.5f;
+}
+
 void UMarburgumUISettings::Sanitize()
 {
+    MotionBlur = FMath::Clamp(MotionBlur, 0, 2);
     InterfaceScale = FMath::IsFinite(InterfaceScale) ? FMath::Clamp(InterfaceScale, MinInterfaceScale, MaxInterfaceScale) : 1.f;
     TextSize = FMath::Clamp(TextSize, 0, 2);
     HudOpacity = FMath::IsFinite(HudOpacity) ? FMath::Clamp(HudOpacity, 0.4f, 1.f) : 1.f;
@@ -67,6 +74,7 @@ void UMarburgumUISettings::ResetToDefaults()
     NotificationTime = 1;
     bChatTimestamps = true;
     MasterVolume = 1.f;
+    MotionBlur = 0;
     Language.Empty();
 }
 
@@ -93,6 +101,11 @@ bool UMarburgumUISettings::ApplyToRuntime(UWorld* World) const
         {
             Audio->SetTransientPrimaryVolume(MasterVolume);
         }
+    }
+    // Motion blur through the engine's override, so every camera and post-process volume follows it. Client-local.
+    if (IConsoleVariable* Blur = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MotionBlur.Amount")))
+    {
+        Blur->Set(MotionBlurAmount(), ECVF_SetByGameSetting);
     }
     // The interface language, unless this run names one with -culture= (captures and tests pin their own).
     bool bLanguageChanged = false;

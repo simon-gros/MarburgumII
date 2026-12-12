@@ -30,6 +30,7 @@ bool FMarburgumUISettingsTest::RunTest(const FString& Parameters)
     const bool bSavedStamps = Settings.bChatTimestamps;
     const float SavedVolume = Settings.MasterVolume;
     const FString SavedLanguage = Settings.Language;
+    const int32 SavedBlur = Settings.MotionBlur;
 
     Settings.InterfaceScale = 9.f;
     Settings.TextSize = -3;
@@ -37,7 +38,9 @@ bool FMarburgumUISettingsTest::RunTest(const FString& Parameters)
     Settings.NotificationTime = 7;
     Settings.MasterVolume = NAN;
     Settings.Language = TEXT("klingon");
+    Settings.MotionBlur = 9;
     Settings.Sanitize();
+    TestEqual(TEXT("motion blur clamped"), Settings.MotionBlur, 2);
     TestEqual(TEXT("scale clamped"), Settings.InterfaceScale, UMarburgumUISettings::MaxInterfaceScale);
     TestEqual(TEXT("text size clamped"), Settings.TextSize, 0);
     TestEqual(TEXT("HUD opacity clamped"), Settings.HudOpacity, 0.4f);
@@ -51,6 +54,7 @@ bool FMarburgumUISettingsTest::RunTest(const FString& Parameters)
     Settings.bReducedMotion = true;
     Settings.HudOpacity = 0.7f;
     Settings.Language = TEXT("sl");
+    Settings.MotionBlur = 1;
     Settings.Persist();
     const FString Section = UMarburgumUISettings::StaticClass()->GetPathName();
     float Scale = 0.f;
@@ -58,6 +62,9 @@ bool FMarburgumUISettingsTest::RunTest(const FString& Parameters)
     bool bContrast = false;
     bool bMotion = false;
     FString Language;
+    int32 Blur = -1;
+    TestTrue(TEXT("motion blur saved"), GConfig->GetInt(*Section, TEXT("MotionBlur"), Blur, GGameUserSettingsIni) && Blur == 1);
+    TestTrue(TEXT("low motion blur amount"), FMath::IsNearlyEqual(Settings.MotionBlurAmount(), 0.2f));
     TestTrue(TEXT("scale saved"), GConfig->GetFloat(*Section, TEXT("InterfaceScale"), Scale, GGameUserSettingsIni) && FMath::IsNearlyEqual(Scale, 1.25f));
     TestTrue(TEXT("text size saved"), GConfig->GetInt(*Section, TEXT("TextSize"), TextSize, GGameUserSettingsIni) && TextSize == 2);
     TestTrue(TEXT("contrast saved"), GConfig->GetBool(*Section, TEXT("bHighContrast"), bContrast, GGameUserSettingsIni) && bContrast);
@@ -68,6 +75,8 @@ bool FMarburgumUISettingsTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("reset scale"), Settings.InterfaceScale, 1.f);
     TestFalse(TEXT("reset contrast"), Settings.bHighContrast);
     TestTrue(TEXT("reset language follows the system"), Settings.Language.IsEmpty());
+    TestEqual(TEXT("reset motion blur off"), Settings.MotionBlur, 0);
+    TestEqual(TEXT("off means no blur"), Settings.MotionBlurAmount(), 0.f);
 
     Settings.InterfaceScale = SavedScale;
     Settings.TextSize = SavedTextSize;
@@ -79,6 +88,7 @@ bool FMarburgumUISettingsTest::RunTest(const FString& Parameters)
     Settings.bChatTimestamps = bSavedStamps;
     Settings.MasterVolume = SavedVolume;
     Settings.Language = SavedLanguage;
+    Settings.MotionBlur = SavedBlur;
     Settings.Persist();
     return true;
 }

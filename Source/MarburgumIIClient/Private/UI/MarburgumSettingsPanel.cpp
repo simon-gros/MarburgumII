@@ -62,6 +62,11 @@ namespace
         return bValue ? LOCTEXT("On", "On") : LOCTEXT("Off", "Off");
     }
 
+    FText MotionBlurText(int32 Level)
+    {
+        return Level <= 0 ? LOCTEXT("Off", "Off") : Level == 1 ? LOCTEXT("BlurLow", "Low") : LOCTEXT("BlurFull", "Full");
+    }
+
     bool ScaleFixedByCommandLine()
     {
         float Override = 0.f;
@@ -187,6 +192,9 @@ void UMarburgumSettingsPanel::Build()
         LOCTEXT("FpsDesc", "Caps how many frames the game draws per second, to keep a laptop cool and quiet."), true);
 
     AddSection(LOCTEXT("Graphics", "GRAPHICS"));
+    AddRow(EMarburgumSetting::MotionBlur, LOCTEXT("BlurLabel", "Motion blur"),
+        LOCTEXT("BlurDesc", "Smears what moves fast across the screen. Off keeps the street sharp while you drive or ride in a car; "
+            "Low softens fast turns a little; Full is the engine's standard amount."), true);
     AddRow(EMarburgumSetting::NeuralRendering, LOCTEXT("NeuralLabel", "DLSS 5 neural rendering"),
         LOCTEXT("NeuralDesc", "Optional. NVIDIA's neural rendering redraws each finished frame for richer light and materials. Safe "
             "works from colour alone; Guided also uses depth and motion and holds detail better while moving. It needs an NVIDIA RTX "
@@ -357,6 +365,7 @@ FText UMarburgumSettingsPanel::ValueText(EMarburgumSetting Setting) const
     // Each language by its own name, never translated.
     case EMarburgumSetting::Language: return S.IsSlovene() ? FText::AsCultureInvariant(TEXT("Slovenščina")) : FText::AsCultureInvariant(TEXT("English"));
     case EMarburgumSetting::MasterVolume: return Percent(S.MasterVolume);
+    case EMarburgumSetting::MotionBlur: return MotionBlurText(S.MotionBlur);
     case EMarburgumSetting::VSync: return Game ? OnOff(Game->IsVSyncEnabled()) : LOCTEXT("Unavailable", "Unavailable");
     case EMarburgumSetting::FrameRateLimit:
         if (!Game)
@@ -475,6 +484,7 @@ void UMarburgumSettingsPanel::Change(EMarburgumSetting Setting, int32 Direction)
     case EMarburgumSetting::MasterVolume:
         S.MasterVolume = 0.1f * StepIndex(FMath::RoundToInt(S.MasterVolume * 10.f), 11, Dir, bWrap);
         break;
+    case EMarburgumSetting::MotionBlur: S.MotionBlur = StepIndex(S.MotionBlur, 3, Dir, bWrap); break;
     case EMarburgumSetting::VSync:
         if (Game)
         {
@@ -543,6 +553,7 @@ UMarburgumSettingsPanel::FSnapshot UMarburgumSettingsPanel::Capture() const
     Out.bChatTimestamps = S.bChatTimestamps;
     Out.Language = S.Language;
     Out.MasterVolume = S.MasterVolume;
+    Out.MotionBlur = S.MotionBlur;
     Out.bVSync = Game && Game->IsVSyncEnabled();
     Out.FrameRateLimit = Game ? Game->GetFrameRateLimit() : 0.f;
     if (const UMarburgumRenderFeatureSubsystem* Render = RenderFeatures(*this))
@@ -565,6 +576,7 @@ void UMarburgumSettingsPanel::ApplySnapshot(const FSnapshot& Snapshot)
     S.bChatTimestamps = Snapshot.bChatTimestamps;
     S.Language = Snapshot.Language;
     S.MasterVolume = Snapshot.MasterVolume;
+    S.MotionBlur = Snapshot.MotionBlur;
     if (UGameUserSettings* Game = GEngine ? GEngine->GetGameUserSettings() : nullptr)
     {
         Game->SetVSyncEnabled(Snapshot.bVSync);
@@ -615,6 +627,7 @@ void UMarburgumSettingsPanel::ShowDetail(int32 RowIndex)
     case EMarburgumSetting::NotificationTime: Default = LOCTEXT("Standard", "Standard"); break;
     case EMarburgumSetting::FrameRateLimit: Default = LOCTEXT("Unlimited", "Unlimited"); break;
     case EMarburgumSetting::NeuralRendering: Default = NeuralRenderingText(MarburgumII::Render::ENeuralRendering::Off); break;
+    case EMarburgumSetting::MotionBlur: Default = MotionBlurText(0); break;
     default: Default = LOCTEXT("NotApplicable", "—"); break;
     }
     DetailDefault->SetText(Default);
