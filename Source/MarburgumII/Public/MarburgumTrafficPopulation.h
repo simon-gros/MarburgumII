@@ -21,6 +21,9 @@ class AMarburgumVehicle;
  *   with no car within ClearanceCm. A random catalogue car and driver profile.
  * - **Going home.** A car nobody can see goes when it is beyond DespawnCm from every player, has stood still for
  *   StuckSeconds, has given up its route (ADR-100), or is one too many for the budget (the furthest first).
+ * - **Sent to players.** A traffic car is sent to every player within TrafficNetCullCm, not the 150 m of the other cars:
+ *   cars spawn as far as SpawnMaxCm away and drive on to DespawnCm, and one spawned past the default cull distance was
+ *   never sent at all (the two-client run, ADR-108). Parked and mission cars keep the default.
  *
  * -MB2LiveTrafficViewer=X,Y[;X,Y...] (Unreal centimetres) adds stand-in players for a server-only soak, and
  * -MB2LiveTrafficSoakSeconds=N ends the run after N seconds with a summary (scripts\traffic-soak-windows.ps1).
@@ -34,6 +37,8 @@ public:
     static constexpr double SpawnMinCm = 12000.0;
     static constexpr double SpawnMaxCm = 25000.0;
     static constexpr double DespawnCm = 30000.0;
+    static constexpr double TrafficNetCullCm = 30000.0;
+    static_assert(TrafficNetCullCm >= SpawnMaxCm && TrafficNetCullCm >= DespawnCm, "every traffic car must be sent to the players it lives round");
     static constexpr double ClearanceCm = 1500.0;
     static constexpr double StuckSeconds = 30.0;
     static constexpr double EyeHeightCm = 165.0;
@@ -92,4 +97,8 @@ private:
     double SumMoving = 0.0;
     bool bReady = false;
     mutable bool bLoggedStandIns = false;
+    /** The net driver's running byte total at the last summary: out_kbps is measured from it, as the engine's own
+     *  per-second figure stays 0 unless net stats are on. */
+    mutable uint32 LastOutTotalBytes = 0;
+    mutable double LastOutTotalAt = -1.0;
 };

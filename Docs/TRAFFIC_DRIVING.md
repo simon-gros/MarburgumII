@@ -99,7 +99,7 @@ This qualifies a temporary signal on loaded Lent in multiplayer, not an original
 
 ### Live traffic (opt-in, ADR-107)
 
-Start a server with `-MB2LiveTraffic` to keep cars driving the car lane network (ADR-101 to ADR-106) round its players, with the density budget below. It is off by default. `scripts\traffic-soak-windows.ps1` runs a server-only soak with stand-in players (`-Viewers 'x,y;...'`, Unreal cm) and judges the budget fill, moving share, stuck cars, spawn distance and impacts. `scripts\car-lane-drive-windows.ps1` drives five real junctions on the level (ADR-105).
+Start a server with `-MB2LiveTraffic` to keep cars driving the car lane network (ADR-101 to ADR-106) round its players, with the density budget below. It is off by default. `scripts\traffic-soak-windows.ps1` runs a server-only soak with stand-in players (`-Viewers 'x,y;...'`, Unreal cm) and judges the budget fill, moving share, stuck cars, spawn distance and impacts. `scripts\car-lane-drive-windows.ps1` drives five real junctions on the level (ADR-105). `scripts\traffic-clients-windows.ps1` runs a dedicated server with two real clients and judges what they see; traffic cars are sent to players up to 300 m away (ADR-108).
 
 ### Traffic density preview (no spawning)
 

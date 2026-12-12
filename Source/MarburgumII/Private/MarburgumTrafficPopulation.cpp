@@ -256,6 +256,8 @@ bool UMarburgumTrafficPopulation::TrySpawn(const TArray<FViewer>& Viewers, const
         Car->TrafficRoute = Route;
         Car->FinishSpawning(FTransform(Facing, Location));
         if (!IsValid(Car) || Car->IsActorBeingDestroyed()) { Rejected.FindOrAdd(TEXT("spawn_failed")) += 1; continue; }
+        // After FinishSpawning: the car's BeginPlay sets the default (or the vehicle smoke's) distance.
+        Car->SetNetCullDistanceSquared(FMath::Square(TrafficNetCullCm));
         ++Spawned;
         double Nearest = TNumericLimits<double>::Max();
         for (const FViewer& V : Viewers) { Nearest = FMath::Min(Nearest, FVector::Dist2D(Where, V.Eye)); }
@@ -389,7 +391,18 @@ void UMarburgumTrafficPopulation::LogSummary(const TCHAR* Event, double Now) con
     // What the server sends its clients (all of it, not only traffic), and to how many.
     const UNetDriver* Net = GetWorld()->GetNetDriver();
     const int32 Clients = Net ? Net->ClientConnections.Num() : 0;
-    const double OutKBps = Net ? Net->OutBytesPerSecond / 1024.0 : 0.0;
+    double OutKBps = 0.0;
+    if (Net)
+    {
+        // Unsigned difference, so a wrapped total still reads right.
+        const double At = FPlatformTime::Seconds();
+        if (LastOutTotalAt >= 0.0 && At > LastOutTotalAt)
+        {
+            OutKBps = static_cast<uint32>(Net->OutTotalBytes - LastOutTotalBytes) / 1024.0 / (At - LastOutTotalAt);
+        }
+        LastOutTotalBytes = Net->OutTotalBytes;
+        LastOutTotalAt = At;
+    }
     UE_LOG(LogMarburgumTraffic, Display, TEXT("MB2TRAFFIC role=server event=%s t=%.0f cars=%d target=%d moving=%d still_60s=%d spawned=%d attempts=%d nearest_spawn_m=%.0f went_home=%s impacts=%d longest_still_s=%d mean_fill=%.2f mean_moving=%.2f clients=%d out_kbps=%.1f"),
         Event, Now - StartedAt, Cars.Num(), Target, Moving, Still60, Spawned, SpawnAttempts,
         NearestSpawnCm < TNumericLimits<double>::Max() ? NearestSpawnCm / 100.0 : -1.0, Home.IsEmpty() ? TEXT("none") : *Home, Impacts, LongestStillSeconds,

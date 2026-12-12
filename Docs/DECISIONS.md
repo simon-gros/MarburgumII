@@ -1709,3 +1709,23 @@ The ADR-099 code was written by a parallel session that stopped before committin
 The final network has 1,146 spawnable lanes, of which 859 carry traffic after pruning, with 2,128 routes and 83 lights.
 
 **Not covered.** Real players and clients (replication cost, what a client sees of cars spawning and going). Night, weekend and weather budgets in a soak. Runs longer than 5 minutes, and the audit's 30-minute soak. A packaged server. Server frame cost. The stand-ins' sight is from 1.65 m with no view cone. About a third of what goes home is stuck cars, removed after 30 s unseen; their causes (a lane's end, a wait at a junction) are logged but not all removed. The lanes cut by the 8 m rule (48) are lost to traffic until the pilot follows tight bends.
+## ADR-108 - Traffic cars are sent to players up to 300 m away (accepted 2026-12-12)
+
+**Problem.** The first run with real clients (`scripts/traffic-clients-windows.ps1`, a dedicated server and two clients on 5.9) failed. Cars spawn 120-250 m from a player and drive on until 300 m, but an actor is only sent to a client within the default net cull distance of 150 m. A car spawned past 150 m that drove away was never sent, so clients held little traffic. The 5.8 code had the same gap. A trial with a 1 km cull passed.
+
+**Decision.**
+
+- **Traffic cars get `TrafficNetCullCm` = 300 m**, set after `FinishSpawning` (the car's `BeginPlay` sets the default). A `static_assert` keeps it at or above `SpawnMaxCm` and `DespawnCm`. Parked and mission cars keep the default 150 m.
+- Rejected: spawning within 150 m (cars would appear closer to players), and a 120-200 m spawn ring with a 220 m cull (less margin for the same saving).
+- **The summary's `out_kbps` is measured** from the change in the net driver's `OutTotalBytes` between summaries. The engine's `OutBytesPerSecond` stays 0 unless `net.EnableNetStats` is on, so it read 0.
+
+**Evidence.** `MarburgumIIEditor` builds on UE 5.9.0. A 300 s two-client run at 10:00 UTC on a Thursday in June passes (`Saved/TrafficClients/20261212T113559Z`):
+
+| Client | Mean cars | Max | Arrived | Arrived within 100 m | Arrived in view | Nearest arrival |
+|---|---|---|---|---|---|---|
+| Arrival start | 13.0 | 15 | 59 | 0 | 0 | 217 m |
+| `lent_hatchback` | 13.8 | 17 | 69 | 0 | 0 | 234 m |
+
+The server held 17 of 18 cars, spawned 85, sent 68 home for distance, logged 0 impacts, and sent 29 kB/s to the two clients. Clients were capped at 30 fps (`t.MaxFPS 30`), so their 33 ms frames are the cap, not a cost.
+
+**Not covered.** Bandwidth with more players or a denser budget. At the end of the run 7 of 17 cars had stood still for over 60 s, the longest 280 s: a car in a player's sight never goes home, and the clients stood still all run. The ADR-107 soaks had none. Why these cars stopped is not yet looked at.
